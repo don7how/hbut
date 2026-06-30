@@ -25,6 +25,7 @@ export const API_BASE = {
 //   service —— 服务名称（你创建服务时取的名字，需与控制台一致）
 // 留空则 weapp 仍走下面 API_BASE.backend（本地 http://localhost:8765 调试用）。
 export const CLOUD = {
-	env: "",
+	env: "prod000-d8g9nuyxebc3b3ecf",
+	// 服务名(不是版本名!)。版本是 hbut-backend-00N，服务名就是 hbut-backend。
 	service: "hbut-backend",
 };
