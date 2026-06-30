@@ -16,7 +16,11 @@ function isCaptchaOrBan(response) {
 function isLoginInvalid(response) {
   // 1. 业务 JSON 返回错误码（常见 ret !== 0 或 code 非 200）
   if (response?.data) {
-    const { ret, code } = response.data;
+    const { ret, code, msg } = response.data;
+    // "学期暂未发布"等是正常业务提示（学期交替期教务未发课表），不是掉登录，绝不能触发重登
+    if (typeof msg === "string" && /未发布/.test(msg)) {
+      return false;
+    }
     if ((ret !== undefined && ret !== 0) || (code !== undefined && code !== 200)) {
       return true;
     }
@@ -49,46 +53,15 @@ function isLoginInvalid(response) {
  * @returns {Promise<any>}
  */
 export async function AutoRetry(requestFn, options = {}) {
-  const { maxRetry = 1 } = options;
-  let retryCount = 0;
+  // 注意：原本会在 ret≠0/未登录 时自动调 auth() 静默重登。但本项目的 CAS 登录必须人工输图形验证码，
+  // 无法在后台静默重登——硬重登只会发起一堆卡住/超时的请求（学期交替期课表/周次/作息全 ret≠0 时尤其明显）。
+  // 故这里不再自动重登：业务错误码(ret≠0)一律原样返回，交由各调用方自行检查 response.data.ret 处理。
+  const response = await requestFn();
 
-  const execute = async () => {
-    try {
-      const response = await requestFn();
+  // 验证码/封禁页面：明确报错，提示用户去浏览器手动登录一次（这个静默重登也救不了）
+  if (isCaptchaOrBan(response)) {
+    throw new Error("教务系统需要手动验证，请用浏览器打开 https://jwxt.hbut.edu.cn 登录一次后再试");
+  }
 
-      // 检测到验证码/封禁页面，直接报错，不重试
-      if (isCaptchaOrBan(response)) {
-        throw new Error("教务系统需要手动验证，请用浏览器打开 https://jwxt.hbut.edu.cn 登录一次后再试");
-      }
-
-      // 检查是否需要重登
-      if (isLoginInvalid(response) && retryCount < maxRetry) {
-        console.warn("[AutoRetry] 检测到登录失效，尝试重新登录...");
-        runtimeLogger.warn("AutoRetry", "检测到登录失效，尝试重新登录");
-        await auth();
-        retryCount++;
-        return await execute();
-      }
-
-      return response;
-    } catch (error) {
-      // 某些情况下请求直接抛出异常（如网络错误、超时）
-      console.error("[AutoRetry] 请求异常：", error);
-      runtimeLogger.error("AutoRetry", "请求异常", error);
-
-      // 未登录异常才触发重登，重定向过多不重登（重新登录解决不了重定向链问题）
-      const msg = error?.message || error?.errMsg || "";
-      if (/unauthorized/i.test(msg) && retryCount < maxRetry) {
-        console.warn("[AutoRetry] 捕获到未登录异常，尝试重新登录...");
-        runtimeLogger.warn("AutoRetry", "捕获到未登录异常，尝试重新登录");
-        await auth();
-        retryCount++;
-        return await execute();
-      }
-
-      throw error;
-    }
-  };
-
-  return execute();
+  return response;
 }

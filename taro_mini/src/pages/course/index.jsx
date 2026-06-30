@@ -44,6 +44,7 @@ export default function Index() {
 	const [weeksDataReady, setWeeksDataReady] = useState(false);
 	const [practiceData, setPracticeData] = useState([]);
 	const [isTimeout, setIsTimeout] = useState(false);
+	const [scheduleUnpublished, setScheduleUnpublished] = useState(false); // 教务尚未发布课表
 	const timeoutRef = useRef(null);
 
 	// 学期选择器显示控制
@@ -247,18 +248,25 @@ export default function Index() {
 	useEffect(() => {
 		if (!isLoggedIn || !currentSemester) return;
 		setLoading(true);
-		Promise.all([
+		setScheduleUnpublished(false);
+		Promise.allSettled([
 			getAllSchedule(false, currentSemester),
 			getTimeTable(currentSemester),
 		])
-			.then(([scheduleData, timeData]) => {
-				setCourses(scheduleData || []);
-				setTimeTable(timeData || []);
-			})
-			.catch((err) => {
-				console.error("获取课表失败", err);
-				setCourses([]);
-				setTimeTable([]);
+			.then(([schedRes, timeRes]) => {
+				// 教务尚未发布课表：学期交替期整张课表就是不可用（与选哪个学期无关）→ 显示提示，不当报错、不回退
+				const reason = schedRes.reason;
+				const unpublished =
+					schedRes.status === "rejected" &&
+					reason &&
+					(String(reason.bizMsg || "").includes("未发布") ||
+						String(reason.message || "").includes("未发布"));
+				setScheduleUnpublished(unpublished);
+				setCourses(schedRes.status === "fulfilled" ? (schedRes.value || []) : []);
+				setTimeTable(timeRes.status === "fulfilled" ? (timeRes.value || []) : []);
+				if (schedRes.status === "rejected" && !unpublished) {
+					runtimeLogger.error("Course", "获取课表失败", schedRes.reason);
+				}
 			})
 			.finally(() => setLoading(false));
 	}, [isLoggedIn, currentSemester]);
@@ -412,6 +420,17 @@ export default function Index() {
 			<SafeAreaView currentPath={currentPath}>
 				<View className="notLoginView">
 					<Text className="notLoginText">请先登录!</Text>
+				</View>
+			</SafeAreaView>
+		);
+	}
+
+	// 教务尚未发布课表（学期交替期，官网那页同样只剩这个提示）
+	if (scheduleUnpublished) {
+		return (
+			<SafeAreaView currentPath={currentPath}>
+				<View className="notLoginView">
+					<Text className="notLoginText">本学期课表暂未发布</Text>
 				</View>
 			</SafeAreaView>
 		);

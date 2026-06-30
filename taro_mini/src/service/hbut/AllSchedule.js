@@ -32,10 +32,8 @@ export async function getAllSchedule(forceRefresh = false, semester) {
       },
       withCredentials: true,
     };
-    const response = await hbutRequest.get(
-      `admin/pkgl/xskb/sdpkkbList?xnxq=${semester}&xhid=${xhid}`,
-      loginConfig
-    );
+    const url = `admin/pkgl/xskb/sdpkkbList?xnxq=${semester}&xhid=${xhid}`;
+    const response = await hbutRequest.get(url, loginConfig);
     return response; // 返回完整响应对象
   };
 
@@ -46,15 +44,17 @@ export async function getAllSchedule(forceRefresh = false, semester) {
       console.warn(`网络请求失败，状态码: ${response.status}`);
     }
     if (response.data.ret !== 0) {
-      console.warn(`接口返回异常: ret=${response.data.ret}`);
+      // 例如选了还没发布课表的未来学期：{"ret":-1,"msg":"学期暂未发布"}
+      const e = new Error(response.data.msg || `课表接口返回 ret=${response.data.ret}`);
+      e.bizMsg = response.data.msg || "";
+      e.ret = response.data.ret;
+      throw e;
     }
 
     const courseData = extractCourseData(response.data.data);
     cacheManager.set(CACHE_KEY + semester, courseData);
-    console.log(`[getAllSchedule] 已缓存${semester}课表数据`);
     return courseData;
   } catch (error) {
-    console.error("[getAllSchedule] 获取失败:", error);
     runtimeLogger.error("AllSchedule", "获取所有课表失败", error);
     throw error;
   }
