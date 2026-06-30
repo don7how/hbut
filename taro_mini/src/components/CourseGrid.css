@@ -1,0 +1,45 @@
+.course-grid-container {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  width: 100%;
+  grid-auto-rows: 150px;
+}
+
+.course-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 98%;
+  width: 92%;
+  z-index: 2;
+  cursor: pointer;
+  box-sizing: border-box;  /* 新增，使 padding 不撑大元素 */
+  padding: 5px;
+  margin: 0 auto;
+}
+
+.course-name {
+  font-weight: bold;
+  font-size: 23px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+  margin-bottom: auto;
+  margin-top: 10px;
+}
+
+.course-room {
+  font-size: 23px;
+  margin-top: auto;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+}
+

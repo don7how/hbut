@@ -1,0 +1,9 @@
+.time-container {
+  display: flex;
+  flex-direction: column;
+  width: 12.5%;
+  flex-shrink: 0;
+}
+.time-container  > * {
+  flex-shrink: 0;
+}

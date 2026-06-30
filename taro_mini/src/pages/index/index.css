@@ -1,0 +1,26 @@
+.item {
+  padding: 8px;
+}
+
+.item.red-bg {
+  background-color: #ffcdd2;
+}
+
+.item.yellow-bg {
+  background-color: #fff9c4;
+}
+
+.card {
+  background: var(--color-bg-card, #fff);
+  padding: 8px;
+}
+
+.weather-icon {
+  margin-right: 4px;
+  font-size: 18px;
+}
+
+.weather-temp {
+  font-size: 15px;
+  white-space: nowrap;
+}

@@ -1,0 +1,118 @@
+.container {
+    padding: 16rpx;
+    background-color: #F5F5F5;
+    min-height: 100vh;
+}
+
+.header {
+    margin-bottom: 20rpx;
+}
+
+.title {
+    font-size: 36rpx;
+    font-weight: bold;
+    color: #333;
+}
+
+/* 搜索栏 */
+.search-bar {
+    display: flex;
+    align-items: center;
+    background-color: var(--color-bg-card, #fff);
+    border-radius: 8rpx;
+    padding: 12rpx 16rpx;
+    margin-bottom: 20rpx;
+    box-shadow: 0 2rpx 4rpx rgba(0, 0, 0, 0.1);
+}
+
+.search-input {
+    flex: 1;
+    height: 48rpx;
+    font-size: 28rpx;
+    color: #333;
+}
+
+.search-icon {
+    font-size: 32rpx;
+    color: #999;
+    margin-left: 12rpx;
+}
+
+/* 分类筛选 */
+.category-section {
+    margin-bottom: 24rpx;
+}
+
+.category-scroll {
+    white-space: nowrap;
+    padding: 8rpx 0;
+}
+
+.category-item {
+    display: inline-block;
+    padding: 12rpx 24rpx;
+    margin-right: 16rpx;
+    background-color: var(--color-bg-card, #fff);
+    border-radius: 20rpx;
+    font-size: 28rpx;
+    color: #666;
+    box-shadow: 0 2rpx 4rpx rgba(0, 0, 0, 0.1);
+    transition: all 0.3s;
+}
+
+.category-item.active {
+    background-color: #1E88E5;
+    color: white;
+}
+
+.category-item:hover {
+    transform: translateY(-2rpx);
+}
+
+/* 事务列表 */
+.admin-list {
+    display: flex;
+    flex-direction: column;
+    gap: 24rpx;
+    margin-bottom: 30rpx;
+}
+
+/* 分类组 */
+.category-group {
+    background-color: var(--color-bg-card, #fff);
+    border-radius: 12rpx;
+    overflow: hidden;
+    box-shadow: 0 2rpx 4rpx rgba(0, 0, 0, 0.1);
+}
+
+.group-title {
+    background-color: #1E88E5;
+    color: white;
+    font-size: 32rpx;
+    font-weight: bold;
+    padding: 20rpx 24rpx;
+}
+
+/* 事务卡片 */
+.item-card {
+    border-bottom: 1rpx solid #F0F0F0;
+    padding: 24rpx;
+    transition: background-color 0.2s;
+}
+
+.item-card:last-child {
+    border-bottom: none;
+}
+
+.item-card:hover {
+    background-color: #F5F5F5;
+}
+
+.item-header {
+    margin-bottom: 16rpx;
+}
+
+.link {
+    color: #1E88E5;
+    text-decoration: underline;
+}

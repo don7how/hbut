@@ -1,0 +1,128 @@
+.empty-room-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.filter-bar {
+  padding: 20px 24px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.filter-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: rgb(255, 255, 255);
+}
+
+.filter-label {
+  font-size: 28px;
+  color: #000;
+}
+
+.filter-value {
+  font-size: 26px;
+  color: rgb(99, 94, 94);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.filter-arrow {
+  font-size: 22px;
+  color: rgb(99, 94, 94)
+}
+
+.search-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 16px 0;
+  background: #1890ff;
+}
+
+.search-icon {
+  font-size: 28px;
+}
+
+.search-text {
+  font-size: 30px;
+  color: #fff;
+  font-weight: 500;
+}
+
+.room-list {
+  flex: 1;
+  padding: 10px 24px 20px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.room-card {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  background: var(--color-bg-card, #fff);
+  padding: 24px 28px 36px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.room-card-left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.room-name {
+  font-size: 36px;
+  font-weight: bold;
+  color: #1a1a1a;
+  margin-bottom: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-info {
+  font-size: 26px;
+  color: #999;
+  line-height: 1.6;
+}
+
+.room-seats {
+  font-size: 24px;
+  color: #bbb;
+  line-height: 1.6;
+}
+
+.room-type {
+  position: absolute;
+  right: 28px;
+  bottom: 14px;
+  font-size: 50px;
+  font-style: italic;
+}
+
+.empty-view {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-text {
+  font-size: 28px;
+  color: #999;
+}

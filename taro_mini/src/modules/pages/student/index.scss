@@ -1,0 +1,103 @@
+.score-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.filter-bar {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px 12px;
+  gap: 12px;
+}
+
+.filter-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: var(--color-bg-card, #fff);
+}
+
+.filter-label {
+  font-size: 28px;
+  color: #333;
+}
+
+.filter-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-text {
+  font-size: 26px;
+  color: #666;
+}
+
+.filter-arrow {
+  font-size: 22px;
+  color: #bbb;
+}
+
+.score-list {
+  flex: 1;
+  padding: 10px 24px 20px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.score-card {
+  position: relative;
+  display: flex;
+  background: var(--color-bg-card, #fff);
+  padding: 24px 28px 50px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.score-card-left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.score-course-name {
+  font-size: 34px;
+  font-weight: bold;
+  color: #1a1a1a;
+  margin-bottom: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score-meta {
+  font-size: 24px;
+  color: #999;
+  line-height: 1.6;
+}
+
+.score-value {
+  position: absolute;
+  right: 28px;
+  bottom: 14px;
+  font-size: 48px;
+  font-weight: bold;
+  font-style: italic;
+}
+
+.empty-view {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-text {
+  font-size: 28px;
+  color: #999;
+}
