@@ -115,41 +115,61 @@ export default function Index() {
 	}
 
 	const isLoggedIn = userManager.checkLogin();
-	const username = userInfo?.realName || "昵称";
-	const stuId = userInfo?.stuId || "未登录";
-	const university = userInfo?.university || "?";
-	const college = userInfo?.college || "?";
-	const Uclass = userInfo?.class || "?";
+	const username = isLoggedIn ? (userInfo?.realName || "同学") : "未登录";
+	const stuId = userInfo?.stuId || "";
+	const tags = [
+		userInfo?.university,
+		userInfo?.college,
+		userInfo?.class,
+	].filter((t) => t && t !== "?");
 
 	return (
 		<SafeAreaView currentPath={currentPath}>
 			<HeadStatus text="我的" />
-			<View className="user-header-card bora">
-				<View
-					className="user-avatar-circle"
-					onClick={handleChooseAvatar}
-				>
-					{avatar ? (
-						<Image
-							className="user-avatar-img"
-							src={avatar}
-							mode="aspectFill"
-						/>
-					) : (
-						<Text className="user-avatar-text">
-							{username.charAt(0)}
+			<View
+				className="user-header-card bora"
+				onClick={isLoggedIn ? undefined : handleLogin}
+			>
+				<View className="user-header-main">
+					<View
+						className="user-avatar-circle"
+						onClick={isLoggedIn ? handleChooseAvatar : undefined}
+					>
+						{avatar ? (
+							<Image
+								className="user-avatar-img"
+								src={avatar}
+								mode="aspectFill"
+							/>
+						) : isLoggedIn ? (
+							<Text className="user-avatar-text">
+								{username.charAt(0)}
+							</Text>
+						) : (
+							<MaterialCommunityIcons
+								name="account"
+								size={52}
+								color="#fff"
+							/>
+						)}
+					</View>
+					<View className="user-base-info">
+						<Text className="user-nick-name">{username}</Text>
+						<Text className="user-stu-id">
+							{isLoggedIn ? (stuId || "教务系统已登录") : "点击登录教务系统"}
 						</Text>
+					</View>
+					{!isLoggedIn && (
+						<AtIcon value="chevron-right" size={16} color="#c8c8c8" />
 					)}
 				</View>
-				<View className="user-base-info">
-					<Text className="user-nick-name">{username}</Text>
-					<Text className="user-stu-id">{stuId}</Text>
-				</View>
-				<View className="user-tags">
-					<UserCard text={university} />
-					<UserCard text={college} />
-					<UserCard text={Uclass} />
-				</View>
+				{isLoggedIn && tags.length > 0 && (
+					<View className="user-tags">
+						{tags.map((t, i) => (
+							<UserCard key={i} text={t} />
+						))}
+					</View>
+				)}
 			</View>
 
 			<View className="user-menu-section">

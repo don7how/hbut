@@ -1,11 +1,10 @@
 import { useState, useEffect } from "react";
-import { Text } from "@tarojs/components";
+import { Text, View } from "@tarojs/components";
 import Taro, { useRouter, useDidShow, usePullDownRefresh } from "@tarojs/taro";
 import "./index.css";
 import SafeAreaView from "../../components/SafeAreaView";
 import HeadStatus from "../../components/HeadStatus";
 import IndexSwiper from "../../components/IndexSwiper";
-import Btn from "../../components/Btn";
 import GridContainer from "../../components/GridContainer";
 import weatherManager from "../../service/weatherInfo";
 import { getBanner } from "../../service";
@@ -73,20 +72,23 @@ export default function Index() {
 	return (
 		<SafeAreaView currentPath={currentPath}>
 			<HeadStatus text="首页">
-				<Btn onClick={() => Taro.navigateTo({ url: "/modules/pages/weather/index" })} className="weather-icon">
-				{weather ? (
-					<>
-						<MaterialCommunityIcons
-							name={weather.weatherIcon}
-							color="#47a5fd"
-							size={40}
-						/>
-						<Text className="weather-temp">{weather.temperature}°</Text>
-					</>
-				) : (
-					<Text className="weather-temp">--°</Text>
-				)}
-			</Btn>
+				<View
+					className="weather-chip"
+					onClick={() => Taro.navigateTo({ url: "/modules/pages/weather/index" })}
+				>
+					{weather ? (
+						<>
+							<MaterialCommunityIcons
+								name={weather.weatherIcon}
+								color="#ffffff"
+								size={36}
+							/>
+							<Text className="weather-temp">{weather.temperature}°</Text>
+						</>
+					) : (
+						<Text className="weather-temp">--°</Text>
+					)}
+				</View>
 			</HeadStatus>
 
 			<IndexSwiper bannerList={bannerList} />

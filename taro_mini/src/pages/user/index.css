@@ -1,24 +1,30 @@
 /* 用户头部卡片 */
 .user-header-card {
-  margin: 24rpx 24rpx;
-  padding: 32rpx 24rpx 24rpx;
+  margin: 24rpx;
+  padding: 32rpx 28rpx;
   background: var(--color-bg-card, #fff);
-  box-shadow: 0 2rpx 16rpx rgba(0,0,0,0.04);
+  box-shadow: 0 4rpx 20rpx rgba(71,165,253,0.1);
   display: flex;
   flex-direction: column;
+  border-radius: 24rpx;
+}
+
+.user-header-main {
+  display: flex;
+  flex-direction: row;
   align-items: center;
-  border-radius: 20rpx;
+  gap: 24rpx;
 }
 
 .user-avatar-circle {
-  width: 120rpx;
-  height: 120rpx;
+  flex-shrink: 0;
+  width: 112rpx;
+  height: 112rpx;
   border-radius: 50%;
   background: linear-gradient(135deg, #47a5fd 0%, #6db9ff 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16rpx;
   overflow: hidden;
   box-shadow: 0 4rpx 16rpx rgba(71,165,253,0.25);
 }
@@ -36,17 +42,18 @@
 }
 
 .user-base-info {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  margin-bottom: 20rpx;
+  align-items: flex-start;
 }
 
 .user-nick-name {
   font-size: 36rpx;
   font-weight: 700;
   color: var(--color-text, #2c3e50);
-  margin-bottom: 6rpx;
+  margin-bottom: 8rpx;
 }
 
 .user-stu-id {
@@ -57,7 +64,22 @@
 .user-tags {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   gap: 12rpx;
+  margin-top: 24rpx;
+  padding-top: 24rpx;
+  border-top: 1px solid var(--color-divider, #f0f2f5);
+}
+
+.user-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8rpx 22rpx;
+  font-size: 24rpx;
+  color: var(--color-primary, #47a5fd);
+  background: var(--color-primary-light, #e8f4fd);
+  border-radius: 999rpx;
 }
 
 /* 功能区菜单 */

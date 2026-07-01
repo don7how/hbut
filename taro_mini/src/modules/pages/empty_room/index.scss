@@ -6,7 +6,7 @@
 }
 
 .filter-bar {
-  padding: 20px 24px 12px;
+  padding: 20px 20px 12px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -16,27 +16,30 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 20px;
-  background: rgb(255, 255, 255);
+  padding: 22px 26px;
+  background: var(--color-bg-card, #fff);
+  border-radius: 20px;
+  box-shadow: 0 4px 16px rgba(71, 165, 253, 0.08);
 }
 
 .filter-label {
   font-size: 28px;
-  color: #000;
+  font-weight: 600;
+  color: var(--color-text, #2c3e50);
 }
 
 .filter-value {
   font-size: 26px;
-  color: rgb(99, 94, 94);
+  color: var(--color-text-secondary, #667);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   white-space: nowrap;
 }
 
 .filter-arrow {
-  font-size: 22px;
-  color: rgb(99, 94, 94)
+  font-size: 20px;
+  color: var(--color-primary, #47a5fd);
 }
 
 .search-btn {
@@ -45,8 +48,10 @@
   justify-content: center;
   gap: 10px;
   margin-top: 8px;
-  padding: 16px 0;
-  background: #1890ff;
+  padding: 22px 0;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #47a5fd 0%, #6db9ff 100%);
+  box-shadow: 0 8px 20px rgba(71, 165, 253, 0.32);
 }
 
 .search-icon {
@@ -56,12 +61,13 @@
 .search-text {
   font-size: 30px;
   color: #fff;
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 2px;
 }
 
 .room-list {
   flex: 1;
-  padding: 10px 24px 20px;
+  padding: 8px 20px 20px;
   box-sizing: border-box;
   width: 100%;
 }
@@ -71,10 +77,12 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 16px;
   background: var(--color-bg-card, #fff);
-  padding: 24px 28px 36px;
+  padding: 26px 28px;
   margin-bottom: 16px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  border-radius: 24px;
+  box-shadow: 0 8px 24px rgba(71, 165, 253, 0.1);
   overflow: hidden;
 }
 
@@ -86,9 +94,9 @@
 }
 
 .room-name {
-  font-size: 36px;
+  font-size: 34px;
   font-weight: bold;
-  color: #1a1a1a;
+  color: var(--color-text, #1a1a1a);
   margin-bottom: 10px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -97,22 +105,22 @@
 
 .room-info {
   font-size: 26px;
-  color: #999;
+  color: var(--color-text-secondary, #999);
   line-height: 1.6;
 }
 
 .room-seats {
   font-size: 24px;
-  color: #bbb;
+  color: var(--color-text-muted, #bbb);
   line-height: 1.6;
 }
 
 .room-type {
-  position: absolute;
-  right: 28px;
-  bottom: 14px;
-  font-size: 50px;
-  font-style: italic;
+  flex-shrink: 0;
+  font-size: 24px;
+  font-weight: 600;
+  padding: 8px 22px;
+  border-radius: 999px;
 }
 
 .empty-view {
@@ -120,9 +128,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  padding-top: 120px;
 }
 
 .empty-text {
   font-size: 28px;
-  color: #999;
+  color: var(--color-text-secondary, #999);
 }

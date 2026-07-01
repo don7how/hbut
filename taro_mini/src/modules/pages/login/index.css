@@ -1,49 +1,35 @@
-/* 头部区域 */
-.header {
-  /* text-align: center; */
-  margin-bottom: 60px;
-  width: 300px;
+.login-container {
+  padding: 0 8px;
 }
 
-
-.university-picker {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  background: var(--color-bg-card, #fff);
-  padding: 12px 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  margin-bottom: 16px;
-  cursor: pointer;
-    width: 100%;
+/* 欢迎标题 */
+.login-welcome {
+  display: flex;
+  flex-direction: column;
+  margin: 20px 8px 40px;
 }
 
-.university-name {
-  font-size: 32px;
-  font-weight: 600;
-  color: #1a2c3e;
+.login-welcome-title {
+  font-size: 52px;
+  font-weight: 700;
+  color: #fff;
   letter-spacing: 2px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 
-.arrow {
+.login-welcome-sub {
+  margin-top: 10px;
   font-size: 28px;
-  color: #2d8cff;
-}
-
-.subtitle {
-  font-size: 28px;
-  color: #6c7a8e;
-  letter-spacing: 2px;
-  margin-left: 20rpx;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 1px;
 }
 
 /* 表单区域 */
 .form {
   background: var(--color-bg-card, #fff);
-  padding: 40px 32px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-  margin-bottom: 40px;
+  padding: 44px 36px 40px;
+  border-radius: 28px;
+  box-shadow: 0 12px 40px rgba(45, 140, 255, 0.15);
 }
 
 .input-item {
@@ -52,23 +38,39 @@
   margin-bottom: 32px;
 }
 
-.input-wrapper{
-  flex:1;
-  position:relative;
-  gap:0;
+.input-wrapper {
+  flex: 1;
+  position: relative;
+}
+
+.input-label {
+  width: 96px;
+  font-size: 28px;
+  color: var(--color-text, #1a2c3e);
+  font-weight: 600;
+  margin-right: 12px;
+  flex-shrink: 0;
+  text-align: left;
 }
 
 .input-field {
   flex: 1;
+  height: 76px;
+  box-sizing: border-box;
   border: 2px solid transparent;
-  padding: 0 10px;
+  border-radius: 16px;
+  padding: 0 24px;
   font-size: 28px;
-  color: #1a2c3e;
-  transition: all 0.3s;
-  background: #f5f7fa;
+  color: var(--color-text, #1a2c3e);
+  background: #f4f6fa;
+  transition: border-color 0.25s, background 0.25s;
   display: flex;
   align-items: center;
-  justify-items: center;
+}
+
+.input-field:focus {
+  border-color: #2d8cff;
+  background: #fff;
 }
 
 .input-field.input-error {
@@ -77,28 +79,19 @@
 }
 
 .input-error-text {
-  font-size: medium;
-  display: flex;
-  color: red;
-}
-
-.error-tip {
   position: absolute;
-  bottom: -40px;
-  left: 10px;
+  bottom: -34px;
+  left: 4px;
   font-size: 22px;
   color: #ff4d4f;
 }
 
-.input-label {
+.placeholder {
+  color: #b9c3d0;
   font-size: 28px;
-  color: #1a2c3e;
-  font-weight: 550;
-  margin-right: 5px;
-  flex-shrink: 0;
-  text-align: right;  /* 文本居右 */
 }
 
+/* 密码显示切换 */
 .password-wrapper {
   flex: 1;
   position: relative;
@@ -108,56 +101,58 @@
 
 .password-wrapper .input-field {
   flex: 1;
-  padding-right: 80px;
+  padding-right: 76px;
 }
 
 .password-toggle {
   position: absolute;
-  right: 20px;
-  font-size: 40px;
-  color: #8a99b0;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   z-index: 10;
 }
 
-.input-field:focus {
-  border-color: none;
-  background: var(--color-bg-card, #fff);
-  outline: none;
-}
-
-.placeholder {
-  color: #b9c3d0;
-  font-size: 28px;
-}
-
+/* 登录按钮 */
 .login-btn {
   width: 100%;
-  background: #2d8cff;
+  height: 88px;
+  line-height: 88px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2d8cff 0%, #47a5fd 100%);
   font-size: 32px;
-  font-weight: 500;
-  color: white;
+  font-weight: 600;
+  letter-spacing: 4px;
+  color: #fff;
   border: none;
-  margin-top: 20px;
+  margin-top: 12px;
   margin-bottom: 32px;
-  box-shadow: 0 4px 12px rgba(45, 140, 255, 0.3);
+  box-shadow: 0 10px 24px rgba(45, 140, 255, 0.32);
 }
 
+.login-btn::after {
+  border: none;
+}
+
+/* 协议勾选 */
 .agreement {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 .checkbox {
   width: 36px;
   height: 36px;
+  border-radius: 999px;
   border: 2px solid #cbd5e1;
   background: var(--color-bg-card, #fff);
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.2s;
+  flex-shrink: 0;
 }
 
 .checkbox.checked {
@@ -166,66 +161,16 @@
 }
 
 .checkmark {
-  color: white;
-  font-size: 24px;
+  color: #fff;
+  font-size: 22px;
   font-weight: bold;
 }
 
 .agreement-text {
   font-size: 26px;
-  color: #4a5a72;
+  color: var(--color-text-secondary, #4a5a72);
 }
 
 .link {
   color: #2d8cff;
-  text-decoration: none;
 }
-
-/* 其他登录方式 */
-.other-login {
-  margin-bottom: 48px;
-}
-
-.divider {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  margin-bottom: 40px;
-}
-
-.line {
-  flex: 1;
-  height: 2px;
-  background: #e2e8f0;
-}
-
-.divider-text {
-  font-size: 26px;
-  color: #8a99b0;
-}
-
-.wechat-login {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-
-.wechat-img {
-  width: 50px;   /* 根据实际需要调整尺寸 */
-  height: 50px;
-  display: block;
-}
-
-.wechat-text {
-  font-size: 26px;
-  color: #4a5a72;
-}
-
-.separator {
-  color: #cbd5e1;
-  font-size: 28px;
-}
-

@@ -14,10 +14,10 @@ const PASS_OPTIONS = ["全部", "及格", "不及格"];
 const SORT_OPTIONS = ["请选择", "成绩从高到低", "成绩从低到高"];
 
 function getScoreColor(score) {
-  if (score == null || Number.isNaN(score)) return "#999";
-  if (score >= 80) return "#07c160";
-  if (score >= 60) return "#f0ad4e";
-  return "#e74c3c";
+  if (score == null || Number.isNaN(score)) return "#98a2b3";
+  if (score >= 80) return "#12b76a";
+  if (score >= 60) return "#f79009";
+  return "#f04438";
 }
 
 function getScoreText(score) {
@@ -176,7 +176,7 @@ export default function Index() {
           value={semesterIdx}
           onChange={(e) => handlePickerChange("semester", e.detail.value)}
         >
-          <View className="filter-item bora">
+          <View className="filter-item">
             <Text className="filter-label">学期</Text>
             <View className="filter-value">
               <Text className="filter-text">{semesterOptions[semesterIdx]}</Text>
@@ -231,15 +231,18 @@ export default function Index() {
           </View>
         ) : (
           <ScrollView scrollY className="score-list">
+            <View className="score-summary">
+              <Text className="score-summary-text">共 {filteredScores.length} 门课程</Text>
+            </View>
             {filteredScores.map((item, index) => {
               const color = getScoreColor(item.zhcj);
               const text = getScoreText(item.zhcj);
               return (
-                <View className="score-card bora" key={index}>
+                <View className="score-card" key={index}>
                   <View className="score-card-left">
                     <Text className="score-course-name">{item.kcmc}</Text>
                     <Text className="score-meta">
-                      {item.xnxq} | {item.xf} 学分 | 补考：{item.sfbk === "1" ? "是" : "否"}
+                      {item.xnxq} · {item.xf} 学分 · 补考：{item.sfbk === "1" ? "是" : "否"}
                     </Text>
                   </View>
                   <Text className="score-value" style={{ color }}>

@@ -69,6 +69,49 @@
 	color: #333;
 }
 
+/* 课表未发布空状态 */
+.schedule-empty {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 48rpx;
+}
+
+.schedule-empty-card {
+	width: 100%;
+	max-width: 540rpx;
+	box-sizing: border-box;
+	background: var(--color-bg-card, #fff);
+	border-radius: 28rpx;
+	box-shadow: 0 8rpx 30rpx rgba(71, 165, 253, 0.15);
+	padding: 60rpx 40rpx;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.schedule-empty-emoji {
+	font-size: 130rpx;
+	line-height: 1;
+	margin-bottom: 28rpx;
+}
+
+.schedule-empty-title {
+	font-size: 34rpx;
+	font-weight: 700;
+	color: var(--color-text, #2c3e50);
+	text-align: center;
+	margin-bottom: 14rpx;
+}
+
+.schedule-empty-sub {
+	font-size: 26rpx;
+	color: var(--color-text-secondary, #8899aa);
+	text-align: center;
+	line-height: 1.6;
+}
+
 .remark-divider {
 	height: 1px;
 	background: #e0e0e0;

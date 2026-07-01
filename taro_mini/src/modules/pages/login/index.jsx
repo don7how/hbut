@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { View, Text, Input, Button, Picker, Image } from "@tarojs/components";
+import { View, Text, Input, Button, Image } from "@tarojs/components";
 import "./index.css";
 import HeadStatus from "../../../components/HeadStatus";
 import SafeAreaView from "../../../components/SafeAreaView";
@@ -9,6 +9,7 @@ import { login } from "../../../service";
 import { getCasCaptcha } from "../../../service/hbut";
 import runtimeLogger from "../../../utils/runtimeLogger";
 import { AtIcon } from "taro-ui";
+import { MaterialCommunityIcons } from "taro-icons";
 
 const AGREEMENT_TEXT = `
 欢迎使用"炖仔鸡"（以下简称"本应用"）！
@@ -85,7 +86,7 @@ const PRIVACY_TEXT = `
 如您对本隐私政策有任何疑问，请联系开发者。`;
 
 export default function Index() {
-	const [university, setUniversity] = useState("湖北工业大学");
+	const university = "湖北工业大学";
 	const [studentId, setStudentId] = useState("");
 	const [password, setPassword] = useState("");
 	const [agreed, setAgreed] = useState(false);
@@ -94,8 +95,6 @@ export default function Index() {
 	const [modalType, setModalType] = useState(null); // null | "agreement" | "privacy"
 	const [captcha, setCaptcha] = useState("");
 	const [captchaImg, setCaptchaImg] = useState("");
-
-	const universityList = ["湖北工业大学"];
 
 	// 加载/刷新图片验证码（同时会初始化 CAS 会话，拿到 salt/execution）
 	const loadCaptcha = async () => {
@@ -244,25 +243,12 @@ export default function Index() {
 				/>
 				<HeadStatus text="登录" />
 
-				<View className="header">
-					<Picker
-						mode="selector"
-						range={universityList}
-						value={0}
-						onChange={(e) =>
-							setUniversity(universityList[e.detail.value])
-						}
-					>
-						<View className="university-picker bora">
-							<Text className="university-name">
-								{university}
-							</Text>
-							<Text className="arrow">▼</Text>
-						</View>
-					</Picker>
+				<View className="login-welcome">
+					<Text className="login-welcome-title">欢迎登录</Text>
+					<Text className="login-welcome-sub">{university}教务系统</Text>
 				</View>
 
-				<View className="form bora">
+				<View className="form">
 					<View className="input-item bora">
 						<Text className="input-label">学号</Text>
 						<View className="input-wrapper">
@@ -299,16 +285,16 @@ export default function Index() {
 								value={password}
 								onInput={handlePasswordInput}
 							/>
-							<Text
+							<View
 								className="password-toggle"
 								onClick={() => setShowPassword(!showPassword)}
 							>
-								{showPassword ? (
-									<AtIcon value="volume-plus" color="#1a2c3e" />
-								) : (
-									<AtIcon value="volume-off" color="#1a2c3e" />
-								)}
-							</Text>
+								<MaterialCommunityIcons
+									name={showPassword ? "eye-outline" : "eye-off-outline"}
+									color="#8a99b0"
+									size={22}
+								/>
+							</View>
 						</View>
 					</View>
 
@@ -332,7 +318,7 @@ export default function Index() {
 						</View>
 					</View>
 
-					<Button className="login-btn bora" onClick={handleLogin}>
+					<Button className="login-btn" onClick={handleLogin}>
 						登录
 					</Button>
 

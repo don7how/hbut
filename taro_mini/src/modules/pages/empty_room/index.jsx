@@ -9,7 +9,7 @@ import { getTimeTable } from "../../../service/hbut/GetTimeTable";
 import { getEmptyRoom } from "../../../service/hbut/getEmptyClassRoom";
 import { getCurrentWeek } from "../../../service/hbut/CurrentWeek";
 import { getSemesterList } from "../../../service/hbut/CurrentSemester";
-import { getColorFromName } from "../../../utils/getHashCode";
+import { getColorFromName, getBgFromColor } from "../../../utils/getHashCode";
 import userManager from "../../../service/userInfo";
 import { AtIcon } from "taro-ui";
 import HeadStatus from "../../../components/HeadStatus"
@@ -33,7 +33,7 @@ function FilterBar({ buildingNames, weekOptions, sectionOptions, selected, onCha
         value={selected.building}
         onChange={(e) => onChange("building", e.detail.value)}
       >
-        <View className="filter-item bora">
+        <View className="filter-item">
           <Text className="filter-label">教学楼</Text>
           <View className="filter-value">
             <Text>{buildingNames[selected.building] || "全部"}</Text>
@@ -95,7 +95,7 @@ function FilterBar({ buildingNames, weekOptions, sectionOptions, selected, onCha
         </View>
       </Picker>
 
-      <View className="search-btn bora" onClick={onSearch}>
+      <View className="search-btn" onClick={onSearch}>
 		<AtIcon value="search" size={20} color="#fff" className="search-icon"/>
         <Text className="search-text">查询</Text>
       </View>
@@ -107,13 +107,13 @@ function RoomCard({ room, typeName }) {
   const typeColor = getColorFromName(typeName || room.jslx || "默认");
 
   return (
-    <View className="room-card bora">
+    <View className="room-card">
       <View className="room-card-left">
         <Text className="room-name">{room.jsmc}</Text>
-        <Text className="room-info">教学楼名称：{room.jxlmc}</Text>
+        <Text className="room-info">教学楼：{room.jxlmc}</Text>
         <Text className="room-seats">座位数：{room.maxvolume}</Text>
       </View>
-      <Text className="room-type" style={{ color: typeColor }}>
+      <Text className="room-type" style={{ color: typeColor, background: getBgFromColor(typeColor) }}>
         {typeName || "-"}
       </Text>
     </View>

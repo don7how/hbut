@@ -5,7 +5,6 @@ import SafeAreaView from "../../../components/SafeAreaView";
 import Loading from "../../../components/Loading";
 import SemesterSelector from "../../../components/SemesterSelector";
 import HeadStatus from "../../../components/HeadStatus";
-import Btn from "../../../components/Btn";
 import { AtIcon } from "taro-ui";
 import { getSemesterList } from "../../../service/hbut/CurrentSemester";
 import { getExamInfo } from "../../../service/hbut/ExamInfo";
@@ -23,9 +22,9 @@ function parseExamTime(kssj) {
 function getExamStatus(kssj) {
   const { start, end } = parseExamTime(kssj);
   const now = Date.now();
-  if (now < start.getTime()) return { text: "待开始", color: "#07c160" };
-  if (now <= end.getTime()) return { text: "进行中", color: "#f0ad4e" };
-  return { text: "已结束", color: "#999" };
+  if (now < start.getTime()) return { text: "待开始", color: "#12b76a", bg: "rgba(18,183,106,0.12)" };
+  if (now <= end.getTime()) return { text: "进行中", color: "#f79009", bg: "rgba(247,144,9,0.14)" };
+  return { text: "已结束", color: "#98a2b3", bg: "rgba(152,162,179,0.14)" };
 }
 
 function formatExamDate(kssj) {
@@ -151,16 +150,16 @@ export default function Index() {
       </View>
 
       <View className="semester-bar">
-		<Text className="semester-label">学期选择:</Text>
+        <Text className="semester-label">学期</Text>
         <SemesterSelector
           semesterList={semesterList}
           currentSemester={currentSemester}
           onChange={handleSemesterChange}
         >
-          <Btn>
-            <Text>{currentSemester ?? "选择学期"}</Text>
-            <AtIcon value="chevron-down" size={20} />
-          </Btn>
+          <View className="semester-select">
+            <Text className="semester-select-text">{currentSemester ?? "选择学期"}</Text>
+            <AtIcon value="chevron-down" size={16} color="#47a5fd" />
+          </View>
         </SemesterSelector>
       </View>
 
@@ -175,22 +174,29 @@ export default function Index() {
         ) : (
           exams.map((exam, index) => {
               const status = getExamStatus(exam.kssj);
+              const infoRows = [
+                { label: "批次", value: exam.kspcmc },
+                { label: "教室", value: exam.jsmc },
+                { label: "时间", value: formatExamDate(exam.kssj) },
+                { label: "方式", value: exam.ksfs },
+                { label: "座位", value: exam.zwh },
+              ];
               return (
-                <View key={index} className="exam-card bora">
-                  <Text className="exam-subject">{exam.kcmc}</Text>
-                  <View className="exam-info">
-                    <Text className="exam-info-item">考试批次: {exam.kspcmc}</Text>
-                    <Text className="exam-info-item">教室: {exam.jsmc}</Text>
-                    <Text className="exam-info-item">时间: {formatExamDate(exam.kssj)}</Text>
-                    <Text className="exam-info-item">方式: {exam.ksfs}</Text>
-                    <Text className="exam-info-item">座位: {exam.zwh}</Text>
+                <View key={index} className="exam-card" style={{ borderLeftColor: status.color }}>
+                  <View className="exam-card-head">
+                    <Text className="exam-subject">{exam.kcmc}</Text>
+                    <Text className="exam-status" style={{ color: status.color, background: status.bg }}>
+                      {status.text}
+                    </Text>
                   </View>
-                  <Text
-                    className="exam-status"
-                    style={{ color: status.color }}
-                  >
-                    {status.text}
-                  </Text>
+                  <View className="exam-info">
+                    {infoRows.map((it) => (
+                      <View className="exam-info-row" key={it.label}>
+                        <Text className="exam-info-label">{it.label}</Text>
+                        <Text className="exam-info-value">{it.value}</Text>
+                      </View>
+                    ))}
+                  </View>
                 </View>
               );
             })

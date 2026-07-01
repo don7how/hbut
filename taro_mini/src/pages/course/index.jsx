@@ -429,8 +429,14 @@ export default function Index() {
 	if (scheduleUnpublished) {
 		return (
 			<SafeAreaView currentPath={currentPath}>
-				<View className="notLoginView">
-					<Text className="notLoginText">本学期课表暂未发布</Text>
+				<View className="schedule-empty">
+					<View className="schedule-empty-card">
+						<Text className="schedule-empty-emoji">😴</Text>
+						<Text className="schedule-empty-title">本学期课表暂未发布</Text>
+						<Text className="schedule-empty-sub">
+							教务系统还没放出课表，过几天再来看看吧~
+						</Text>
+					</View>
 				</View>
 			</SafeAreaView>
 		);
