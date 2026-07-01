@@ -37,16 +37,20 @@ function find(html, regexes) {
 
 function extractError(html) {
   if (!html) return "";
+  // 金智 authserver 的错误文案在 <span id="showErrorTip"><span>真实信息</span></span>（套了一层子标签）；
+  // (?:<[^>]*>\s*)* 用来跳过嵌套开标签再取文本，空的 showErrorTip 不会匹配。
+  // ⚠ 不做「含『验证码』+『错误』」松散兜底：登录页硬编码了 alt="验证码错误"、到处是"密码/错误"字样，
+  //   任何 contains 判断都会把账号密码错误报成验证码错。只认 showErrorTip 里服务端注入的真实文案。
+  // 嵌套跳过只允许「开标签」(<[^/]...)：否则空的 <span id="showErrorTip"></span> 那个 </span> 会被
+  // 当成嵌套标签吞掉，越过本元素一路吞到下游无关文本(如页面里的"手机号")造成假阳性。
   const e = find(html, [
-    /id="showErrorTip"[^>]*>\s*([^<]+?)\s*</,
-    /id="msg"[^>]*>\s*([^<]+?)\s*</,
-    /class="[^"]*auth_error[^"]*"[^>]*>\s*([^<]+?)\s*</,
-    /"msg"\s*:\s*"([^"]*)"/,
+    /id="showErrorTip"[^>]*>\s*(?:<[^/][^>]*>\s*)*([^<]+?)\s*</,
+    /id="msg"[^>]*>\s*(?:<[^/][^>]*>\s*)*([^<]+?)\s*</,
+    /class="[^"]*auth_error[^"]*"[^>]*>\s*(?:<[^/][^>]*>\s*)*([^<]+?)\s*</,
+    /"msg"\s*:\s*"([^"]+?)"/,
+    /"message"\s*:\s*"([^"]+?)"/,
   ]);
-  if (e) return e.trim();
-  if (/验证码/.test(html) && /(错误|不正确|无效)/.test(html)) return "验证码错误";
-  if (/(用户名|密码).*(错误|有误|不正确)/.test(html)) return "用户名或密码错误";
-  return "";
+  return e ? e.trim() : "";
 }
 
 // ════════════════ H5：直连 CAS ════════════════

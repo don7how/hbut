@@ -143,7 +143,9 @@ public class Server {
                 r = req("GET", next, null, s, null);
             }
             if (!reachedJwxt) {
+                // 错误页可能在首个 POST 响应体里(直接 200/401 重渲染登录页)，也可能在被 302 带回登录页后的最终响应里
                 String err = extractError(login.text());
+                if (err.isEmpty() && r != login) err = extractError(r.text());
                 respond(ex, 200, jstr("ok", false, "message",
                         err.isEmpty() ? "登录失败，请检查账号密码或验证码" : err));
                 return;
@@ -243,15 +245,23 @@ public class Server {
     }
 
     static String extractError(String html) {
+        if (html == null || html.isEmpty()) return "";
+        // 金智 authserver 把服务端错误文案放在 <span id="showErrorTip"><span>真实信息</span></span>——
+        // 外层套了一层子标签。正则里的 (?:<[^>]*>\s*)* 用来跳过这些嵌套开标签再取文本；空的 showErrorTip
+        // (无文本)不会匹配，会自动跳到下一个被填充的同名元素。也兼容纯 JSON 返回。
+        //
+        // ⚠ 绝不能再用「页面是否含『验证码』+『错误』」这类松散 contains 兜底：登录页 HTML 里
+        //   硬编码了 alt="验证码错误"，并到处是"密码/错误"字样，任何 contains 判断都会把账号密码错
+        //   误报成验证码错(这正是之前的 bug)。唯一可靠来源就是 showErrorTip 里服务端注入的文案。
+        // 嵌套跳过只允许「开标签」(<[^/]...)：否则空的 <span id="showErrorTip"></span> 那个 </span> 会被
+        // 当成嵌套标签吞掉，进而越过本元素一路吞到下游无关文本(如页面里的"手机号")造成假阳性。
         String e = find(html,
-                "id=\"showErrorTip\"[^>]*>\\s*([^<]+?)\\s*<",
-                "id=\"msg\"[^>]*>\\s*([^<]+?)\\s*<",
-                "class=\"[^\"]*auth_error[^\"]*\"[^>]*>\\s*([^<]+?)\\s*<",
-                "\"msg\"\\s*:\\s*\"([^\"]*)\"");
-        if (!e.isEmpty()) return e.trim();
-        if (html.contains("验证码") && (html.contains("错误") || html.contains("不正确") || html.contains("无效"))) return "验证码错误";
-        if (html.matches("(?s).*(用户名|密码).*(错误|有误|不正确).*")) return "用户名或密码错误";
-        return "";
+                "id=\"showErrorTip\"[^>]*>\\s*(?:<[^/][^>]*>\\s*)*([^<]+?)\\s*<",
+                "id=\"msg\"[^>]*>\\s*(?:<[^/][^>]*>\\s*)*([^<]+?)\\s*<",
+                "class=\"[^\"]*auth_error[^\"]*\"[^>]*>\\s*(?:<[^/][^>]*>\\s*)*([^<]+?)\\s*<",
+                "\"msg\"\\s*:\\s*\"([^\"]+?)\"",
+                "\"message\"\\s*:\\s*\"([^\"]+?)\"");
+        return e == null ? "" : e.trim();
     }
 
     static String randomStr(int len) {
