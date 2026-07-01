@@ -5,7 +5,7 @@ import "./GridContainer.css";
 const GRID_ITEMS = [
   { url: "/modules/pages/exam/index", icon: "clipboard-text-outline", text: "考试", color: "#7c6cff" },
   { url: "/modules/pages/student/index", icon: "finance", text: "成绩", color: "#47a5fd" },
-  { icon: "podium", text: "排名", color: "#ff9f43", developing: true },
+  { url: "/modules/pages/ranking/index", icon: "podium", text: "排名", color: "#ff9f43" },
   { url: "/modules/pages/empty_room/index", icon: "door-open", text: "空教室", color: "#2ecc8f" },
 ];
 

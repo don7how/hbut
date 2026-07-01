@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { View, Text, ScrollView, Picker } from "@tarojs/components";
+import { View, Text, ScrollView } from "@tarojs/components";
 import Taro, { useDidShow, usePullDownRefresh } from "@tarojs/taro";
 import SafeAreaView from "../../../components/SafeAreaView";
 import Loading from "../../../components/Loading";
 import HeadStatus from "../../../components/HeadStatus";
+import Dropdown, { FilterBar } from "../../../components/Dropdown";
 import { AtIcon } from "taro-ui";
 import { getScores } from "../../../service/hbut/getScores";
 import { getSemesterList } from "../../../service/hbut/CurrentSemester";
@@ -124,14 +125,6 @@ export default function Index() {
     return list;
   }, [allScores, semesterIdx, passIdx, sortIdx, semesterList]);
 
-  const handlePickerChange = useCallback((key, value) => {
-    // Taro Picker onChange 可能返回字符串类型，显式转为数字
-    const numValue = Number(value);
-    if (key === "semester") setSemesterIdx(numValue);
-    if (key === "pass") setPassIdx(numValue);
-    if (key === "sort") setSortIdx(numValue);
-  }, []);
-
   if (isLoggedIn === null) {
     return (
       <SafeAreaView>
@@ -169,52 +162,29 @@ export default function Index() {
         <HeadStatus text="成绩" />
       </View>
 
-      <View className="filter-bar">
-        <Picker
-          mode="selector"
-          range={semesterOptions}
+      <FilterBar>
+        <Dropdown
+          label="学期"
+          title="选择学期"
+          options={semesterOptions}
           value={semesterIdx}
-          onChange={(e) => handlePickerChange("semester", e.detail.value)}
-        >
-          <View className="filter-item">
-            <Text className="filter-label">学期</Text>
-            <View className="filter-value">
-              <Text className="filter-text">{semesterOptions[semesterIdx]}</Text>
-              <Text className="filter-arrow">▼</Text>
-            </View>
-          </View>
-        </Picker>
-
-        <Picker
-          mode="selector"
-          range={PASS_OPTIONS}
+          onChange={setSemesterIdx}
+        />
+        <Dropdown
+          label="是否及格"
+          title="是否及格"
+          options={PASS_OPTIONS}
           value={passIdx}
-          onChange={(e) => handlePickerChange("pass", e.detail.value)}
-        >
-          <View className="filter-item">
-            <Text className="filter-label">是否及格</Text>
-            <View className="filter-value">
-              <Text className="filter-text">{PASS_OPTIONS[passIdx]}</Text>
-              <Text className="filter-arrow">▼</Text>
-            </View>
-          </View>
-        </Picker>
-
-        <Picker
-          mode="selector"
-          range={SORT_OPTIONS}
+          onChange={setPassIdx}
+        />
+        <Dropdown
+          label="排序"
+          title="成绩排序"
+          options={SORT_OPTIONS}
           value={sortIdx}
-          onChange={(e) => handlePickerChange("sort", e.detail.value)}
-        >
-          <View className="filter-item">
-            <Text className="filter-label">排序</Text>
-            <View className="filter-value">
-              <Text className="filter-text">{SORT_OPTIONS[sortIdx]}</Text>
-              <Text className="filter-arrow">▼</Text>
-            </View>
-          </View>
-        </Picker>
-      </View>
+          onChange={setSortIdx}
+        />
+      </FilterBar>
 
       <View className="score-page">
         {initError ? (

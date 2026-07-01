@@ -7,38 +7,6 @@
   box-sizing: border-box;
 }
 
-.semester-bar {
-  display: flex;
-  align-items: center;
-  padding: 20px 24px 12px;
-  gap: 14px;
-
-  .semester-label {
-    font-size: 28px;
-    color: #fff;
-    font-weight: 600;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-  }
-}
-
-.semester-select {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-width: 260px;
-  padding: 16px 24px;
-  background: var(--color-bg-card, #fff);
-  border-radius: 16px;
-  box-shadow: 0 4px 16px rgba(71, 165, 253, 0.12);
-}
-
-.semester-select-text {
-  font-size: 28px;
-  font-weight: 500;
-  color: var(--color-text, #2c3e50);
-}
-
 .exam-card {
   position: relative;
   background: var(--color-bg-card, #fff);

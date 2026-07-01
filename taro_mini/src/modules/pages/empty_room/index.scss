@@ -5,43 +5,6 @@
   width: 100%;
 }
 
-.filter-bar {
-  padding: 20px 20px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.filter-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 22px 26px;
-  background: var(--color-bg-card, #fff);
-  border-radius: 20px;
-  box-shadow: 0 4px 16px rgba(71, 165, 253, 0.08);
-}
-
-.filter-label {
-  font-size: 28px;
-  font-weight: 600;
-  color: var(--color-text, #2c3e50);
-}
-
-.filter-value {
-  font-size: 26px;
-  color: var(--color-text-secondary, #667);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-
-.filter-arrow {
-  font-size: 20px;
-  color: var(--color-primary, #47a5fd);
-}
-
 .search-btn {
   display: flex;
   align-items: center;

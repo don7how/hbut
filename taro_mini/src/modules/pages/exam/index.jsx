@@ -3,7 +3,7 @@ import { View, Text } from "@tarojs/components";
 import Taro, { useRouter, useDidShow, usePullDownRefresh } from "@tarojs/taro";
 import SafeAreaView from "../../../components/SafeAreaView";
 import Loading from "../../../components/Loading";
-import SemesterSelector from "../../../components/SemesterSelector";
+import Dropdown, { FilterBar } from "../../../components/Dropdown";
 import HeadStatus from "../../../components/HeadStatus";
 import { AtIcon } from "taro-ui";
 import { getSemesterList } from "../../../service/hbut/CurrentSemester";
@@ -149,19 +149,16 @@ export default function Index() {
         <HeadStatus text="考试" />
       </View>
 
-      <View className="semester-bar">
-        <Text className="semester-label">学期</Text>
-        <SemesterSelector
-          semesterList={semesterList}
-          currentSemester={currentSemester}
-          onChange={handleSemesterChange}
-        >
-          <View className="semester-select">
-            <Text className="semester-select-text">{currentSemester ?? "选择学期"}</Text>
-            <AtIcon value="chevron-down" size={16} color="#47a5fd" />
-          </View>
-        </SemesterSelector>
-      </View>
+      <FilterBar>
+        <Dropdown
+          label="学期"
+          title="选择学期"
+          options={semesterList}
+          value={semesterList.indexOf(currentSemester)}
+          placeholder="选择学期"
+          onChange={(idx) => handleSemesterChange(semesterList[idx])}
+        />
+      </FilterBar>
 
       <View className="exam-page">
 

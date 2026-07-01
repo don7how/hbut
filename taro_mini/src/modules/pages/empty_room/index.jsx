@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { View, Text, ScrollView, Picker } from "@tarojs/components";
+import { View, Text, ScrollView } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import SafeAreaView from "../../../components/SafeAreaView";
 import Loading from "../../../components/Loading";
@@ -13,6 +13,7 @@ import { getColorFromName, getBgFromColor } from "../../../utils/getHashCode";
 import userManager from "../../../service/userInfo";
 import { AtIcon } from "taro-ui";
 import HeadStatus from "../../../components/HeadStatus"
+import Dropdown, { FilterBar } from "../../../components/Dropdown";
 import "./index.scss";
 
 const WEEKDAY_OPTIONS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
@@ -22,84 +23,56 @@ function getTodayWeekday() {
   return day === 0 ? 7 : day;
 }
 
-function FilterBar({ buildingNames, weekOptions, sectionOptions, selected, onChange, onSearch }) {
-  const weekdayRange = WEEKDAY_OPTIONS;
+function RoomFilters({ buildingNames, weekOptions, sectionOptions, selected, onChange, onSearch }) {
+  const weekLabels = weekOptions.map((w) => `第${w}周`);
+  const sectionLabels = sectionOptions.map((n) => `第${n}节`);
 
   return (
-    <View className="filter-bar">
-      <Picker
-        mode="selector"
-        range={buildingNames}
+    <FilterBar>
+      <Dropdown
+        label="教学楼"
+        title="选择教学楼"
+        options={buildingNames}
         value={selected.building}
-        onChange={(e) => onChange("building", e.detail.value)}
-      >
-        <View className="filter-item">
-          <Text className="filter-label">教学楼</Text>
-          <View className="filter-value">
-            <Text>{buildingNames[selected.building] || "全部"}</Text>
-            <Text className="filter-arrow">▼</Text>
-          </View>
-        </View>
-      </Picker>
-
-      <Picker
-        mode="selector"
-        range={weekOptions}
+        placeholder="全部"
+        onChange={(v) => onChange("building", v)}
+      />
+      <Dropdown
+        label="周次"
+        title="选择周次"
+        options={weekLabels}
         value={selected.week}
-        onChange={(e) => onChange("week", e.detail.value)}
-      >
-        <View className="filter-item">
-          <Text className="filter-label">周次</Text>
-          <View className="filter-value">
-            <Text>{weekOptions.length > 0 ? `第${weekOptions[selected.week]}周` : "加载中"}</Text>
-            <Text className="filter-arrow">▼</Text>
-          </View>
-        </View>
-      </Picker>
-
-      <Picker
-        mode="selector"
-        range={weekdayRange}
+        placeholder="加载中"
+        onChange={(v) => onChange("week", v)}
+      />
+      <Dropdown
+        label="星期"
+        title="选择星期"
+        options={WEEKDAY_OPTIONS}
         value={selected.weekday}
-        onChange={(e) => onChange("weekday", e.detail.value)}
-      >
-        <View className="filter-item">
-          <Text className="filter-label">星期</Text>
-          <View className="filter-value">
-            <Text>{weekdayRange[selected.weekday]}</Text>
-            <Text className="filter-arrow">▼</Text>
-          </View>
-        </View>
-      </Picker>
-
-      <Picker
-        mode="multiSelector"
-        range={[sectionOptions, sectionOptions]}
-        value={selected.section}
-        onChange={(e) => {
-          let [start, end] = e.detail.value;
-          if (end < start) [start, end] = [end, start];
-          onChange("section", [start, end]);
-        }}
-      >
-        <View className="filter-item">
-          <Text className="filter-label">节次</Text>
-          <View className="filter-value">
-            <Text>
-              {sectionOptions.length >= 2
-                ? `第${sectionOptions[selected.section[0]]}-${sectionOptions[selected.section[1]]}节`
-                : "加载中"}
-            </Text>
-            <Text className="filter-arrow">▼</Text>
-          </View>
-        </View>
-      </Picker>
-
+        onChange={(v) => onChange("weekday", v)}
+      />
+      <Dropdown
+        label="开始节次"
+        title="开始节次"
+        options={sectionLabels}
+        value={selected.section[0]}
+        placeholder="加载中"
+        onChange={(v) => onChange("section", [v, Math.max(v, selected.section[1])])}
+      />
+      <Dropdown
+        label="结束节次"
+        title="结束节次"
+        options={sectionLabels}
+        value={selected.section[1]}
+        placeholder="加载中"
+        onChange={(v) => onChange("section", [Math.min(selected.section[0], v), v])}
+      />
       <View className="search-btn" onClick={onSearch}>
 		<AtIcon value="search" size={20} color="#fff" className="search-icon"/>
         <Text className="search-text">查询</Text>
       </View>
-    </View>
+    </FilterBar>
   );
 }
 
@@ -297,7 +270,7 @@ export default function Index() {
 						<HeadStatus text="空教室" />
 					</View>
       <View className="empty-room-page">
-        <FilterBar
+        <RoomFilters
           buildingNames={buildingNames}
           weekOptions={weekOptions}
           sectionOptions={sectionOptions}

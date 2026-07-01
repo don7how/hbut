@@ -1,11 +1,11 @@
 // components/CourseHeader.jsx
-import { View, Text, Picker } from "@tarojs/components";
+import { View, Text } from "@tarojs/components";
 import { useState, useEffect } from "react";
 import Btn from "./Btn";
 import { AtIcon } from "taro-ui";
 import WeekSelectorModal from "./WeekSelectorModal";
 import AddCourseModal from "./AddCourseModal";
-import SemesterPicker from "./SemesterSelector";
+import Dropdown from "./Dropdown";
 import "./CourseHeader.css";
 
 export default function CourseHeader({
@@ -34,7 +34,7 @@ export default function CourseHeader({
 
 	const handleFunctionClick = (funcName) => {
 		if (funcName === "刷新课表") onRefresh?.();
-		// 移除原有的“选择学期”分支，因为现在由 SemesterPicker 直接处理
+		// 移除原有的“选择学期”分支，因为现在由 Dropdown 直接处理
 		else if (funcName === "添加课程") setShowAddModal(true);
 		setShowFunctionMenu(false);
 	};
@@ -51,16 +51,17 @@ export default function CourseHeader({
 				<Btn onClick={() => setShowFunctionMenu(true)}>
 					<AtIcon value="bullet-list" size={20} />
 				</Btn>
-				<SemesterPicker
-					semesterList={semesterList}
-					currentSemester={currentSemester}
-					onChange={onSemesterChange}
+				<Dropdown
+					options={semesterList}
+					value={semesterList.indexOf(currentSemester)}
+					title="选择学期"
+					onChange={(idx) => onSemesterChange?.(semesterList[idx])}
 				>
 					<Btn>
 						<Text>{currentSemester ?? "选择学期"}</Text>
 						<AtIcon value="chevron-down" size={20} />
 					</Btn>
-				</SemesterPicker>
+				</Dropdown>
 				<Btn onClick={() => setShowWeekPicker(true)}>
 					<Text>第{currentWeek ?? "?"}周</Text>
 					<AtIcon value="chevron-down" size={20} />

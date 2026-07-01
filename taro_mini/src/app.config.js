@@ -45,6 +45,7 @@ export default defineAppConfig({
     "pages/affair/index",
     "pages/student/index",
     "pages/exam/index",
+    "pages/ranking/index",
     "pages/empty_room/index",
     "pages/runtimeLog/index",
     "pages/settings/index",
