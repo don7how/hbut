@@ -4,6 +4,7 @@ import createRequest from "../../utils/request";
 import cacheManager from "../../utils/memoryCache";
 import { extractBannerImages } from "../../utils/hbut/bannerHelper";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockBanner } from "./mock";
 
 const CACHE_KEY = "bannerImages";
 
@@ -13,6 +14,7 @@ const CACHE_KEY = "bannerImages";
  * @returns {Promise<string[]>} 轮播图绝对 URL 数组
  */
 export async function getBanner(forceRefresh = false) {
+  if (isMockMode()) return mockBanner();
   // 1. 强制刷新时清除缓存
   if (forceRefresh) {
     cacheManager.remove(CACHE_KEY);

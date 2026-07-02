@@ -4,10 +4,12 @@ import cacheManager from "../../utils/memoryCache";
 import { extractExamBatch } from "../../utils/hbut/examBatchHelper"
 import { AutoRetry } from "./autoRetry";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockExamBatch } from "./mock";
 
 const CACHE_KEY = "AllWeekData_"; // 定义缓存key
 
 export async function getExamBatch(semester) {
+	if (isMockMode()) return mockExamBatch();
 	// 1. 优先从缓存获取
 	console.log("传入的" + semester);
 	const cached = cacheManager.get(CACHE_KEY + semester);

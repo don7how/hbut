@@ -5,10 +5,12 @@ import { getXhid } from "./GetXhid";
 import { extractCourseData } from "../../utils/hbut/courseHelper";
 import { AutoRetry } from "./autoRetry";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockAllSchedule } from "./mock";
 
 const CACHE_KEY = "v3_All_COURSE_";
 
 export async function getAllSchedule(forceRefresh = false, semester) {
+  if (isMockMode()) return mockAllSchedule();
   console.log(`[getAllSchedule] semester:${semester}`);
   if (forceRefresh) {
     cacheManager.remove(CACHE_KEY + semester);

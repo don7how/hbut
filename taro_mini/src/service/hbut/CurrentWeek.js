@@ -4,11 +4,13 @@ import { hbutRequest } from "../../utils/request";
 import cacheManager from "../../utils/memoryCache";
 import { AutoRetry } from "./autoRetry";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockCurrentWeek } from "./mock";
 
 const CACHE_KEY = "CurrentWeek";
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export async function getCurrentWeek() {
+	if (isMockMode()) return mockCurrentWeek();
 	const fetchCurrentWeek = async () => {
 		const loginConfig = {
 			headers: {

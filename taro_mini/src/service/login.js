@@ -3,6 +3,7 @@ import Taro from "@tarojs/taro";
 import { checkStuID } from "../utils/checkStuID";
 import userManager from "./userInfo";
 import { getSchool } from "./router";
+import { isTestAccount, MOCK_STUINFO } from "./hbut/mock";
 import runtimeLogger from "../utils/runtimeLogger";
 
 const SUPPORTED_UNIVERSITIES = ["湖北工业大学", ""];
@@ -30,6 +31,16 @@ export async function login(stuId, password, university, captcha = "") {
 	userManager.setField("stuId", stuId);
 	userManager.setField("university", university);
 	userManager.setField("password", password);
+
+	// 审核测试账号：跳过真实教务登录，进入 Mock 模式（验证码忽略），所有功能用假数据演示
+	if (isTestAccount(stuId, password)) {
+		userManager.setField("isMock", true);
+		userManager.setFields(MOCK_STUINFO);
+		userManager.setField("isLoggedIn", true);
+		runtimeLogger.info("Login", "测试账号登录成功（Mock 模式）");
+		await Taro.showToast({ title: "登录成功", icon: "success" });
+		return true;
+	}
 
 	// 执行登录（auth 应根据 university 调用不同接口）
 	const school = getSchool();

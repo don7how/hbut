@@ -3,11 +3,13 @@ import { hbutRequest } from "../../utils/request";
 import cacheManager from "../../utils/memoryCache";
 import { AutoRetry } from "./autoRetry";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockDailySchedule } from "./mock";
 
 // 注意：因为每天的时间参数不同，缓存key需要包含日期参数
 const getCacheKey = (time) => `DailySchedule_${time}`;
 
 export async function getDailySchedule(time) {
+  if (isMockMode()) return mockDailySchedule();
   // 1. 优先从缓存获取（根据时间参数生成不同的缓存key）
   const cacheKey = getCacheKey(time);
   const cached = cacheManager.get(cacheKey);

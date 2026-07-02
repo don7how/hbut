@@ -5,11 +5,13 @@ import cacheManager from "../../utils/memoryCache";
 import runtimeLogger from "../../utils/runtimeLogger";
 import { extractScores } from "../../utils/hbut/scoresHelper"
 import { AutoRetry } from "./autoRetry";
+import { isMockMode, mockScoresList } from "./mock";
 
 const CACHE_KEY_PREFIX = "v2_AllScores";
 const DEFAULT_PAGE_SIZE = 80;
 
 export async function getScores(semester, forceRefresh = false) {
+	if (isMockMode()) return mockScoresList();
 	const cacheKey = `${CACHE_KEY_PREFIX}_${semester}`;
 
 	// 1. 优先从缓存获取

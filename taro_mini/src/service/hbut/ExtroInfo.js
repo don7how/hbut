@@ -6,10 +6,12 @@ import { AutoRetry } from "./autoRetry";
 import { extractPracticeInfo } from "../../utils/hbut/extroInfoHelper";
 import { getXhid } from "./GetXhid";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockExtroInfo } from "./mock";
 
 const CACHE_KEY = "v2_ExtroInfoData_"; // 定义缓存key
 
 export async function getExtroInfo(semester, forceRefresh = false) {
+	if (isMockMode()) return mockExtroInfo();
 	// 1. 强制刷新时清除缓存
 	if (forceRefresh) {
 		cacheManager.remove(CACHE_KEY + semester);

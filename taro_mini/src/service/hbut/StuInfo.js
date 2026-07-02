@@ -3,10 +3,12 @@ import cacheManager from "../../utils/memoryCache";
 import { getXhid } from "./GetXhid";
 import { AutoRetry } from "./autoRetry";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, MOCK_STUINFO } from "./mock";
 
 const CACHE_KEY = "StuInfo"; // 定义缓存key
 
 export async function getStuInfo() {
+	if (isMockMode()) return { ...MOCK_STUINFO };
 	// 1. 优先从缓存获取
 	const cached = cacheManager.get(CACHE_KEY);
 	if (cached) {

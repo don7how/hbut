@@ -2,10 +2,12 @@
 import { hbutRequest } from "../../utils/request";
 import { extractEmpytClassRoom } from "../../utils/hbut/emptyClassRoom";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockEmptyRoom } from "./mock";
 
 const IS_H5 = process.env.TARO_ENV === "h5";
 
 export async function getEmptyRoom(Building, weekNum, week, sectionStr) {
+  if (isMockMode()) return mockEmptyRoom();
   const params = new URLSearchParams({
     "page.size": "100",
     jxldm: Building,

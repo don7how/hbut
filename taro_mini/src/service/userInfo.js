@@ -39,6 +39,7 @@ class UserManager {
 		this.serverToken = ""; // 服务器 JWT token
 
 		this.isLoggedIn = false; // 登录状态
+		this.isMock = false; // Mock 模式（审核测试账号登录时为 true）
 		this.cacheKey = "userInfo"; // 缓存 key
 		this._syncCache = null; // 同步缓存
 	}
@@ -58,6 +59,7 @@ class UserManager {
 			schoolId: this.schoolId,
 			serverToken: this.serverToken,
 			isLoggedIn: this.isLoggedIn,
+			isMock: this.isMock,
 		};
 		cacheManager.set(this.cacheKey, userData, null);
 	}
@@ -95,6 +97,7 @@ class UserManager {
 		this.schoolId = values.schoolId || "";
 		this.serverToken = values.serverToken || "";
 		this.isLoggedIn = values.isLoggedIn || false;
+		this.isMock = values.isMock || false;
 	}
 
 	// 获取当前所有值的副本
@@ -109,6 +112,7 @@ class UserManager {
 			class: this.class,
 			schoolId: this.schoolId,
 			isLoggedIn: this.isLoggedIn,
+			isMock: this.isMock,
 		};
 	}
 
@@ -202,6 +206,7 @@ class UserManager {
 		this.schoolId = "";
 		this.serverToken = "";
 		this.isLoggedIn = false;
+		this.isMock = false;
 		this.password = "";
 		this.encryptedPassword = "";
 		this.class = "";

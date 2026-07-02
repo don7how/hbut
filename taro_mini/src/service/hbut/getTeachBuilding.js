@@ -5,6 +5,7 @@ import {
 	extractTeachBuilding,
 	extractTeachBuildingCategory,
 } from "../../utils/hbut/extractTeachBuilding";
+import { isMockMode, mockTeachBuilding, mockTeachBuildingCategory } from "./mock";
 
 const CACHE_KEY_BUILDING = "TeachBuilding";
 const CACHE_KEY_CATEGORY = "TeachBuildingCategory";
@@ -61,6 +62,7 @@ function _validateAndGetHtml(html) {
 }
 
 export async function getTeachBuilding(forceRefresh = false) {
+	if (isMockMode()) return mockTeachBuilding();
 	if (!forceRefresh) {
 		const cached = cacheManager.get(CACHE_KEY_BUILDING);
 		if (cached) return cached;
@@ -85,6 +87,7 @@ export async function getTeachBuilding(forceRefresh = false) {
 }
 
 export async function getTeachBuildingCategory(forceRefresh = false) {
+	if (isMockMode()) return mockTeachBuildingCategory();
 	if (!forceRefresh) {
 		const cached = cacheManager.get(CACHE_KEY_CATEGORY);
 		if (cached) return cached;

@@ -9,6 +9,7 @@ import { AutoRetry } from "./autoRetry";
 import { extractRanking } from "../../utils/hbut/rankingHelper";
 import userManager from "../userInfo";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockRanking } from "./mock";
 
 const CACHE_KEY_PREFIX = "v1_Ranking_";
 
@@ -45,6 +46,7 @@ async function resolveStudent(stuId) {
  * @param {boolean} forceRefresh 是否强制刷新
  */
 export async function getRanking(semesters = [], forceRefresh = false) {
+	if (isMockMode()) return mockRanking();
 	const xnxq = Array.isArray(semesters)
 		? semesters.join(",")
 		: semesters || "";

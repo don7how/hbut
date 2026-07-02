@@ -5,10 +5,12 @@ import cacheManager from "../../utils/memoryCache";
 import { AutoRetry } from "./autoRetry";
 import { extractExamInfo } from "../../utils/hbut/examHelper";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockExamInfo } from "./mock";
 
 const CACHE_KEY = "v2_ExamInfoData_"; // 定义缓存key
 
 export async function getExamInfo(semester, forceRefresh = false) {
+	if (isMockMode()) return mockExamInfo();
 	// 1. 优先从缓存获取
 	console.log("传入的" + semester);
 	const cached = cacheManager.get(CACHE_KEY + semester);

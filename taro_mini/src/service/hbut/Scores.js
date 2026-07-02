@@ -5,10 +5,12 @@ import cacheManager from "../../utils/memoryCache";
 import { getXhid } from "./GetXhid"; // 需要获取 xhid
 import { AutoRetry } from "./autoRetry";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockScoresOverview } from "./mock";
 
 const CACHE_KEY = "ScoresData"; // 定义缓存key
 
 export async function getScores(forceRefresh = false) {
+	if (isMockMode()) return mockScoresOverview();
 	// 1. 优先从缓存获取
 	const cached = cacheManager.get(CACHE_KEY);
 	if (cached && !forceRefresh) {

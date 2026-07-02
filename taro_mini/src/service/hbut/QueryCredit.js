@@ -3,10 +3,12 @@ import cacheManager from "../../utils/memoryCache";
 import { extractRanks } from "../../utils/hbut/academicHelper";
 import { AutoRetry } from "./autoRetry";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockCredits } from "./mock";
 
 const CACHE_KEY = "CreditsData"; // 定义缓存key
 
 export async function getCredits() {
+	if (isMockMode()) return mockCredits();
 	// 1. 优先从缓存获取
 	const cached = cacheManager.get(CACHE_KEY);
 	if (cached) {

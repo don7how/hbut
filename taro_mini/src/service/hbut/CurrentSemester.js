@@ -4,10 +4,12 @@ import { hbutRequest } from "../../utils/request";
 import cacheManager from "../../utils/memoryCache";
 import { AutoRetry } from "./autoRetry";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockSemesterList } from "./mock";
 
 const CACHE_KEY = "SemesterList"; // 定义缓存key
 
 export async function getSemesterList() {
+	if (isMockMode()) return mockSemesterList();
 	// 1. 优先从缓存获取（和第一段一致）
 	const cached = cacheManager.get(CACHE_KEY);
 	if (cached) {

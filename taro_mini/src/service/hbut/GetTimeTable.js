@@ -5,10 +5,12 @@ import cacheManager from "../../utils/memoryCache";
 import { hbutRequest } from "../../utils/request";
 import { AutoRetry } from "./autoRetry";
 import runtimeLogger from "../../utils/runtimeLogger";
+import { isMockMode, mockTimeTable } from "./mock";
 
 const CACHE_KEY = "timetable";
 
 export async function getTimeTable(semester) {
+	if (isMockMode()) return mockTimeTable();
 	// 1. 优先从缓存获取
 	const cached = cacheManager.get(CACHE_KEY);
 	if (cached) {
