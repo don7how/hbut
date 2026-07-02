@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { View, Text, Image } from "@tarojs/components";
+import { View, Text } from "@tarojs/components";
 import Taro, { useDidShow, useRouter, usePullDownRefresh } from "@tarojs/taro";
 import HeadStatus from "../../components/HeadStatus";
 import SafeAreaView from "../../components/SafeAreaView";
@@ -37,16 +37,6 @@ export default function Index() {
 	const currentPath = router.path.split("?")[0];
 	const [userInfo, setUserInfo] = useState(null);
 	const [loading, setLoading] = useState(true);
-	const [avatar, setAvatar] = useState("");
-
-	const loadAvatar = () => {
-		try {
-			const cached = Taro.getStorageSync("user_avatar");
-			if (cached) setAvatar(cached);
-		} catch (e) {
-			// ignore
-		}
-	};
 
 	const loadUserInfo = () => {
 		try {
@@ -62,12 +52,10 @@ export default function Index() {
 
 	useEffect(() => {
 		loadUserInfo();
-		loadAvatar();
 	}, []);
 
 	useDidShow(() => {
 		loadUserInfo();
-		loadAvatar();
 	});
 
 	usePullDownRefresh(() => {
@@ -77,19 +65,6 @@ export default function Index() {
 
 	const handleLogin = () => {
 		Taro.navigateTo({ url: "/modules/pages/login/index" });
-	};
-
-	const handleChooseAvatar = () => {
-		Taro.chooseImage({
-			count: 1,
-			sizeType: ["compressed"],
-			sourceType: ["album", "camera"],
-			success: (res) => {
-				const path = res.tempFilePaths[0];
-				setAvatar(path);
-				Taro.setStorageSync("user_avatar", path);
-			},
-		});
 	};
 
 	const handleLogout = () => {
@@ -131,17 +106,8 @@ export default function Index() {
 				onClick={isLoggedIn ? undefined : handleLogin}
 			>
 				<View className="user-header-main">
-					<View
-						className="user-avatar-circle"
-						onClick={isLoggedIn ? handleChooseAvatar : undefined}
-					>
-						{avatar ? (
-							<Image
-								className="user-avatar-img"
-								src={avatar}
-								mode="aspectFill"
-							/>
-						) : isLoggedIn ? (
+					<View className="user-avatar-circle">
+						{isLoggedIn ? (
 							<Text className="user-avatar-text">
 								{username.charAt(0)}
 							</Text>
