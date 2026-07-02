@@ -3,6 +3,10 @@ import Taro from '@tarojs/taro'
 import { API_BASE, CLOUD } from '../config/api'
 import CookiesManager from './cookies'
 import runtimeLogger from './runtimeLogger'
+import { notifySessionExpired, SessionExpiredError } from './sessionGuard'
+
+// 被 302 弹向这些地址 = jwxt 会话已失效（统一身份认证登录页）
+const CAS_LOGIN_RE = /authserver|auth\.hbut\.edu\.cn/i
 
 /**
  * 拼接完整 URL
@@ -17,8 +21,9 @@ function resolveUrl(base, relative) {
 /**
  * 核心请求函数（带手动重定向和 Cookie 自动管理）
  * @param {CookiesManager} cookieManager Cookie管理器实例
+ * @param {{ guardSession?: boolean }} options guardSession=true 时，被弹回 CAS 登录页/跳转死循环会判定为掉线
  */
-async function requestCore(url, method, data, headers, baseURL, cookieManager, redirectCount = 0) {
+async function requestCore(url, method, data, headers, baseURL, cookieManager, options = {}, redirectCount = 0) {
   const fullUrl = resolveUrl(baseURL, url)
 
   // 自动携带已保存的 Cookie
@@ -59,12 +64,28 @@ async function requestCore(url, method, data, headers, baseURL, cookieManager, r
   }
 
   // 手动处理重定向（仅 GET 请求跟随，POST 的 302 返回给调用方处理）
-  if (res.statusCode >= 300 && res.statusCode < 400 && res.statusCode !== 304 && method === 'GET') {
-    const location = res.header.Location || res.header.location
+  const isRedirect = res.statusCode >= 300 && res.statusCode < 400 && res.statusCode !== 304
+  const location = isRedirect ? (res.header.Location || res.header.location) : ''
+
+  // 守卫实例(hbut/auth)：被 302 弹到统一身份认证登录页 = jwxt 会话已失效。
+  // 立即停手——既不空跳 10 次，也阻止各页面继续打注定失败的请求，直接跳回登录页。
+  if (options.guardSession && location && CAS_LOGIN_RE.test(location)) {
+    cookieManager.clear()
+    notifySessionExpired()
+    throw new SessionExpiredError()
+  }
+
+  if (isRedirect && method === 'GET') {
     if (location && redirectCount < 10) {
       const redirectUrl = resolveUrl(fullUrl, location)
-      return requestCore(redirectUrl, 'GET', null, {}, baseURL, cookieManager, redirectCount + 1)
+      return requestCore(redirectUrl, 'GET', null, {}, baseURL, cookieManager, options, redirectCount + 1)
     } else if (redirectCount >= 10) {
+      // 兜底：非典型的跳转死循环也当作会话问题处理，避免无意义地反复重试。
+      if (options.guardSession) {
+        cookieManager.clear()
+        notifySessionExpired()
+        throw new SessionExpiredError('重定向次数过多')
+      }
       throw new Error('重定向次数过多')
     }
   }
@@ -82,17 +103,23 @@ async function requestCore(url, method, data, headers, baseURL, cookieManager, r
  * 创建请求实例
  * @param {string} baseURL 基础URL
  * @param {CookiesManager} cookieManager Cookie管理器实例
+ * @param {{ guardSession?: boolean }} options guardSession=true 时启用会话失效自动跳登录页
  */
-function createRequest(baseURL, cookieManager) {
+function createRequest(baseURL, cookieManager, options = {}) {
 
   const instance = {
     baseURL,
     async request(config) {
       const { url, method = 'GET', data, headers = {} } = config
       try {
-        return await requestCore(url, method, data, headers, baseURL, cookieManager)
+        return await requestCore(url, method, data, headers, baseURL, cookieManager, options)
       } catch (error) {
-        runtimeLogger.error('Request', `${method} ${url} 失败`, error)
+        // 掉线错误已由 sessionGuard 统一提示 + 跳转，这里不再重复刷屏，仅记一条精简日志。
+        if (error && error.sessionExpired) {
+          runtimeLogger.warn('Request', `${method} ${url} 会话已失效，跳转登录`)
+        } else {
+          runtimeLogger.error('Request', `${method} ${url} 失败`, error)
+        }
         throw error
       }
     },
@@ -153,11 +180,11 @@ export const giteeCookies = new CookiesManager('gitee')
 export const backendCookies = new CookiesManager('backend')
 const defaultCookies = new CookiesManager('')
 
-// 为 hbut 后端创建实例，使用 'hbut' 前缀
-export const hbutRequest = createRequest(API_BASE.hbut, hbutCookies)
+// 为 hbut 后端创建实例，使用 'hbut' 前缀。guardSession：查询被弹回登录页 = 掉线 → 自动跳登录。
+export const hbutRequest = createRequest(API_BASE.hbut, hbutCookies, { guardSession: true })
 // CAS 认证服务器实例：刻意复用 hbutCookies —— 这样跟随 ticket 跳回 jwxt 时，
 // jwxt 下发的会话 Cookie 会落进同一个罐子，后续 hbutRequest 直接就是登录态。
-export const authRequest = createRequest(API_BASE.auth, hbutCookies)
+export const authRequest = createRequest(API_BASE.auth, hbutCookies, { guardSession: true })
 // 我们自己的 CAS 登录中转后端（weapp 走这里绕过微信UA限制）
 // 填了云托管 env → 走 callContainer（免备案）；否则走 http(本地 localhost 调试)。
 export const backendRequest = (CLOUD && CLOUD.env)

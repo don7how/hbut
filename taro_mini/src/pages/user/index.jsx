@@ -73,7 +73,8 @@ export default function Index() {
 			content: "确定要退出登录吗？",
 			success: (res) => {
 				if (res.confirm) {
-					userManager.logout();
+					// 用户主动退出：连「记住密码」一并清除
+					userManager.logout({ forgetCredentials: true });
 					setUserInfo(null);
 					Taro.showToast({ title: "已退出登录", icon: "success" });
 				}

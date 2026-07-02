@@ -134,6 +134,14 @@
   border: none;
 }
 
+/* 记住密码 */
+.remember-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 4px 18px;
+}
+
 /* 协议勾选 */
 .agreement {
   display: flex;

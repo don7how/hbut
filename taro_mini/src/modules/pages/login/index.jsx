@@ -8,6 +8,7 @@ import { checkStuID } from "../../../utils/checkStuID";
 import { login } from "../../../service";
 import { getCasCaptcha } from "../../../service/hbut";
 import runtimeLogger from "../../../utils/runtimeLogger";
+import { loadCredentials, saveCredentials, clearCredentials } from "../../../utils/credentialStore";
 import { AtIcon } from "taro-ui";
 import { MaterialCommunityIcons } from "taro-icons";
 
@@ -95,6 +96,7 @@ export default function Index() {
 	const [modalType, setModalType] = useState(null); // null | "agreement" | "privacy"
 	const [captcha, setCaptcha] = useState("");
 	const [captchaImg, setCaptchaImg] = useState("");
+	const [remember, setRemember] = useState(true);
 
 	// 加载/刷新图片验证码（同时会初始化 CAS 会话，拿到 salt/execution）
 	const loadCaptcha = async () => {
@@ -111,6 +113,17 @@ export default function Index() {
 	useEffect(() => {
 		loadCaptcha();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	// 记住密码：进页面时回填已保存的学号/密码，并勾上「记住密码」与协议（此前登录即代表已同意）
+	useEffect(() => {
+		const creds = loadCredentials();
+		if (creds) {
+			setStudentId(creds.stuId);
+			setPassword(creds.password);
+			setRemember(true);
+			setAgreed(true);
+		}
 	}, []);
 
 	const handleLogin = async () => {
@@ -155,6 +168,10 @@ export default function Index() {
 				loadCaptcha(); // 失败后刷新验证码（execution 已作废）
 				return;
 			}
+			// 登录成功后按勾选状态保存/清除本地凭据。
+			// 必须在 login() 之后——login() 内部会 clearStorage，放这里保存才不会被清掉。
+			if (remember) saveCredentials(studentId, password);
+			else clearCredentials();
 			Taro.showToast({
 				title: "登录成功",
 				icon: "success",
@@ -316,6 +333,13 @@ export default function Index() {
 								style={{ width: "110px", height: "40px", marginLeft: "10px", borderRadius: "6px", background: "#fff", flexShrink: 0 }}
 							/>
 						</View>
+					</View>
+
+					<View className="remember-row" onClick={() => setRemember(!remember)}>
+						<View className={`checkbox bora ${remember ? "checked" : ""}`}>
+							{remember && <Text className="checkmark">✓</Text>}
+						</View>
+						<Text className="agreement-text">记住密码</Text>
 					</View>
 
 					<Button className="login-btn" onClick={handleLogin}>

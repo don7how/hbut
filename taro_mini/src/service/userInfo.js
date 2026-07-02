@@ -4,6 +4,8 @@ import cacheManager from "../utils/cache";
 import memoryCache from "../utils/memoryCache";
 import { cleanH5Cookies } from "../utils/cleanH5Cookies";
 import { hbutCookies, opendiffCookies, giteeCookies } from "../utils/request";
+import { registerSessionExpiredHandler } from "../utils/sessionGuard";
+import { peekRawCredentials, restoreRawCredentials } from "../utils/credentialStore";
 
 /** 手写 Base64 解码，兼容微信小程序（没有 atob） */
 function base64Decode(str) {
@@ -196,7 +198,12 @@ class UserManager {
 	}
 
 	// 注销，清空所有状态
-	logout() {
+	// @param {{ forgetCredentials?: boolean }} options
+	//   forgetCredentials=true 时连「记住密码」一起清除（仅用于用户主动「退出登录」）；
+	//   默认 false —— 登录起手/登录失败重来时保留记住的账号密码，避免输错验证码就丢密码。
+	logout(options = {}) {
+		const { forgetCredentials = false } = options;
+
 		this.university = "";
 		this.realName = "帅哥";
 		this.stuId = "";
@@ -217,12 +224,19 @@ class UserManager {
 		opendiffCookies.clear();
 		giteeCookies.clear();
 
-		// 清除持久化缓存
+		// 记住密码：清空 Storage 前先备份，之后写回（除非显式要求遗忘）。
+		const preservedCreds = forgetCredentials ? null : peekRawCredentials();
+
+		// 清除持久化缓存。全部用同步清除，避免异步 clearStorage 与下面的凭据写回产生竞态。
 		cacheManager.remove(this.cacheKey);
 		cacheManager.clear();
-		Taro.clearStorage();
+		Taro.clearStorageSync();
 		// 清除内存中的学业数据缓存（成绩/课表/考试等），防止切换账号时串号
 		memoryCache.clear();
+
+		// 把记住的账号密码写回（forgetCredentials 时 preservedCreds 为 null，不写回）
+		if (preservedCreds) restoreRawCredentials(preservedCreds);
+
 		if (process.env.TARO_ENV === "h5") {
 			cleanH5Cookies();
 		}
@@ -251,6 +265,16 @@ class UserManager {
 
 // 导出全局唯一实例
 const userManager = new UserManager();
+
+// 会话失效（jwxt 掉线）时的本地状态清理：清 Cookie + 置未登录并落盘，
+// 使 reLaunch 到登录页后、以及下次冷启动都表现为「需重新登录」。
+// 注：不清 memoryCache/账号信息，保留已缓存的成绩/课表，重新登录后体验更顺。
+registerSessionExpiredHandler(() => {
+	hbutCookies.clear();
+	opendiffCookies.clear();
+	userManager.isLoggedIn = false;
+	userManager.saveToCache();
+});
 
 // 初始化：从缓存加载用户信息
 userManager.loadFromCache();

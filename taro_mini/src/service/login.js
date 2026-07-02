@@ -5,12 +5,15 @@ import userManager from "./userInfo";
 import { getSchool } from "./router";
 import { isTestAccount, MOCK_STUINFO } from "./hbut/mock";
 import runtimeLogger from "../utils/runtimeLogger";
+import { resetSessionGuard } from "../utils/sessionGuard";
 
 const SUPPORTED_UNIVERSITIES = ["湖北工业大学", ""];
 
 export async function login(stuId, password, university, captcha = "") {
 	// 清除旧缓存
 	userManager.logout();
+	// 用户正在主动重新登录：解除掉线守卫的去抖，使新会话再次失效时能立即跳转提示。
+	resetSessionGuard();
 
 	// 校验学校（修正 indexOf 逻辑）
 	if (SUPPORTED_UNIVERSITIES.indexOf(university) === -1) {
