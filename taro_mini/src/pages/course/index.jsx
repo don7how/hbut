@@ -483,6 +483,9 @@ export default function Index() {
 			<CourseHeader
 				currentSemester={currentSemester}
 				currentWeek={currentWeek}
+				actualWeek={actualWeek}
+				weekList={weekList}
+				weekDataList={weekDataList}
 				onWeekChange={handleWeekChange}
 				onRefresh={() => refreshCourseData(true)}
 				onAddCourseConfirm={handleAddCourseConfirm}

@@ -1,9 +1,8 @@
 // components/CourseHeader.jsx
-import { View, Text } from "@tarojs/components";
-import { useState, useEffect } from "react";
-import Btn from "./Btn";
+import { View, Text, ScrollView } from "@tarojs/components";
+import { useState } from "react";
 import { AtIcon } from "taro-ui";
-import WeekSelectorModal from "./WeekSelectorModal";
+import { MaterialCommunityIcons } from "taro-icons";
 import AddCourseModal from "./AddCourseModal";
 import Dropdown from "./Dropdown";
 import "./CourseHeader.css";
@@ -11,30 +10,26 @@ import "./CourseHeader.css";
 export default function CourseHeader({
 	currentSemester,
 	currentWeek,
+	actualWeek,
+	weekList = [],
+	weekDataList = [],
 	onWeekChange,
 	onRefresh,
 	onAddCourseConfirm, // 添加课程确认回调，接收 schedule 对象，返回 Promise
-	semesterList = [], // 新增：学期列表
-	onSemesterChange, // 新增：学期切换回调
+	semesterList = [], // 学期列表
+	onSemesterChange, // 学期切换回调
 }) {
-	const [showWeekPicker, setShowWeekPicker] = useState(false);
+	const [weekOpen, setWeekOpen] = useState(false);
 	const [showFunctionMenu, setShowFunctionMenu] = useState(false);
 	const [showAddModal, setShowAddModal] = useState(false);
 
-	// 获取学期列表（用于选择学期）
-	useEffect(() => {
-		if (!currentSemester) return;
-		// 假设父组件已经传入学期列表或自己获取，这里为了简洁，在点击选择学期时动态获取
-	}, []);
-
 	const handleSelectWeek = (week) => {
-		setShowWeekPicker(false);
+		setWeekOpen(false);
 		onWeekChange?.(week);
 	};
 
 	const handleFunctionClick = (funcName) => {
 		if (funcName === "刷新课表") onRefresh?.();
-		// 移除原有的“选择学期”分支，因为现在由 Dropdown 直接处理
 		else if (funcName === "添加课程") setShowAddModal(true);
 		setShowFunctionMenu(false);
 	};
@@ -45,28 +40,100 @@ export default function CourseHeader({
 		}
 	};
 
+	const rqfwOf = (week) => {
+		const info = weekDataList.find((d) => Number(d.zc) === Number(week));
+		return info?.rqfw || "";
+	};
+
 	return (
 		<>
-			<View className="header-content">
-				<Btn onClick={() => setShowFunctionMenu(true)}>
-					<AtIcon value="bullet-list" size={20} />
-				</Btn>
+			<View className="course-header">
+				{/* 功能菜单入口 */}
+				<View
+					className="ch-icon-btn"
+					onClick={() => setShowFunctionMenu(true)}
+				>
+					<MaterialCommunityIcons name="menu" size={22} color="#47a5fd" />
+				</View>
+
+				{/* 学期选择：复用统一底部弹层 */}
 				<Dropdown
 					options={semesterList}
 					value={semesterList.indexOf(currentSemester)}
 					title="选择学期"
 					onChange={(idx) => onSemesterChange?.(semesterList[idx])}
 				>
-					<Btn>
-						<Text>{currentSemester ?? "选择学期"}</Text>
-						<AtIcon value="chevron-down" size={20} />
-					</Btn>
+					<View className="ch-pill ch-semester">
+						<Text className="ch-pill-text">
+							{currentSemester ?? "选择学期"}
+						</Text>
+						<AtIcon value="chevron-down" size={14} color="#8899aa" />
+					</View>
 				</Dropdown>
-				<Btn onClick={() => setShowWeekPicker(true)}>
-					<Text>第{currentWeek ?? "?"}周</Text>
-					<AtIcon value="chevron-down" size={20} />
-				</Btn>
+
+				{/* 周次切换：点击下展横向选择条 */}
+				<View
+					className={`ch-pill ch-week ${weekOpen ? "is-open" : ""}`}
+					onClick={() => setWeekOpen((o) => !o)}
+				>
+					<Text className="ch-pill-text">第 {currentWeek ?? "?"} 周</Text>
+					<AtIcon
+						value="chevron-down"
+						size={14}
+						color="#8899aa"
+						className="ch-week-arrow"
+					/>
+				</View>
 			</View>
+
+			{/* 横向滑动的周次选择条 */}
+			{weekOpen && weekList.length > 0 && (
+				<View className="week-strip">
+					<ScrollView
+						scrollX
+						enhanced
+						showScrollbar={false}
+						className="week-strip-scroll"
+						scrollIntoView={`wkchip-${currentWeek}`}
+					>
+						<View className="week-strip-inner">
+							{weekList.map((week) => {
+								const active =
+									Number(week) === Number(currentWeek);
+								const isNow =
+									actualWeek &&
+									Number(week) === Number(actualWeek);
+								const date = rqfwOf(week);
+								return (
+									<View
+										key={week}
+										id={`wkchip-${week}`}
+										className={`week-chip ${active ? "is-active" : ""}`}
+										onClick={() => handleSelectWeek(week)}
+									>
+										{isNow && !active && (
+											<View className="week-chip-dot" />
+										)}
+										<Text className="week-chip-num">
+											{week}
+										</Text>
+										{date ? (
+											<Text className="week-chip-date">
+												{date}
+											</Text>
+										) : (
+											<Text className="week-chip-date">
+												周
+											</Text>
+										)}
+									</View>
+								);
+							})}
+						</View>
+					</ScrollView>
+				</View>
+			)}
+
 			{/* 功能菜单 */}
 			{showFunctionMenu && (
 				<View
@@ -74,37 +141,31 @@ export default function CourseHeader({
 					onClick={() => setShowFunctionMenu(false)}
 				>
 					<View
-						className="menu-popup bora"
+						className="menu-popup"
 						onClick={(e) => e.stopPropagation()}
 					>
 						{[
-							{ func: "刷新课表", icon: "repeat-play" },
-							{ func: "添加课程", icon: "add" },
+							{ func: "刷新课表", icon: "refresh" },
+							{ func: "添加课程", icon: "plus-circle-outline" },
 						].map((item, index) => (
 							<View
 								key={index}
 								className="menu-item"
 								onClick={() => handleFunctionClick(item.func)}
 							>
-								<AtIcon
-									value={item.icon}
-									size={20}
-									style={{ width: "24px" }}
-								/>
+								<View className="menu-item-icon">
+									<MaterialCommunityIcons
+										name={item.icon}
+										size={20}
+										color="#47a5fd"
+									/>
+								</View>
 								<Text className="menu-text">{item.func}</Text>
 							</View>
 						))}
 					</View>
 				</View>
 			)}
-
-			{/* 周数选择弹窗 */}
-			<WeekSelectorModal
-				visible={showWeekPicker}
-				semester={currentSemester}
-				onSelect={handleSelectWeek}
-				onClose={() => setShowWeekPicker(false)}
-			/>
 
 			{/* 添加课程弹窗 */}
 			<AddCourseModal

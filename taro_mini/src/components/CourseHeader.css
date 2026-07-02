@@ -1,3 +1,161 @@
+/* ===== 顶部选择栏 ===== */
+.course-header {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 10px;
+	padding: 6px 6px 10px;
+	box-sizing: border-box;
+}
+
+/* 方形图标按钮（功能菜单入口） */
+.ch-icon-btn {
+	flex-shrink: 0;
+	width: 64px;
+	height: 64px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--color-bg-card, #fff);
+	border-radius: 16px;
+	box-shadow: 0 4px 14px rgba(71, 165, 253, 0.18);
+	transition: transform 0.12s ease;
+}
+.ch-icon-btn:active {
+	transform: scale(0.94);
+}
+
+/* 胶囊按钮（学期 / 周次） */
+.ch-pill {
+	height: 64px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 0 22px;
+	background: var(--color-bg-card, #fff);
+	border-radius: 16px;
+	box-shadow: 0 4px 14px rgba(71, 165, 253, 0.18);
+	box-sizing: border-box;
+	transition: transform 0.12s ease;
+}
+.ch-pill:active {
+	transform: scale(0.97);
+}
+
+.ch-semester {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 300px;
+}
+.ch-week {
+	flex-shrink: 0;
+}
+
+.ch-pill-text {
+	font-size: 28px;
+	font-weight: 600;
+	color: var(--color-text, #2c3e50);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ch-week-arrow {
+	transition: transform 0.2s ease;
+}
+.ch-week.is-open .ch-week-arrow {
+	transform: rotate(180deg);
+}
+
+/* ===== 横向周次选择条 ===== */
+.week-strip {
+	margin: 0 4px 10px;
+	padding: 12px 8px;
+	background: rgba(255, 255, 255, 0.72);
+	border-radius: 20px;
+	box-shadow: 0 4px 14px rgba(71, 165, 253, 0.12);
+	overflow: hidden;
+	animation: weekStripDown 0.24s ease;
+}
+.is-dark .week-strip {
+	background: rgba(35, 39, 64, 0.72);
+}
+
+.week-strip-scroll {
+	width: 100%;
+	white-space: nowrap;
+}
+
+.week-strip-inner {
+	display: inline-flex;
+	flex-direction: row;
+	gap: 12px;
+	padding: 2px;
+}
+
+.week-chip {
+	position: relative;
+	flex-shrink: 0;
+	min-width: 96px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 12px 14px;
+	background: var(--color-bg-card, #fff);
+	border-radius: 14px;
+	box-shadow: 0 2px 8px rgba(31, 45, 61, 0.06);
+	transition: transform 0.12s ease;
+}
+.week-chip:active {
+	transform: scale(0.95);
+}
+
+.week-chip-num {
+	font-size: 32px;
+	font-weight: 700;
+	color: var(--color-text, #2c3e50);
+	line-height: 1.1;
+}
+.week-chip-date {
+	font-size: 18px;
+	color: var(--color-text-secondary, #8899aa);
+	margin-top: 4px;
+}
+
+.week-chip.is-active {
+	background: var(--color-primary, #47a5fd);
+	box-shadow: 0 6px 16px rgba(71, 165, 253, 0.4);
+}
+.week-chip.is-active .week-chip-num,
+.week-chip.is-active .week-chip-date {
+	color: #fff;
+}
+
+.week-chip-dot {
+	position: absolute;
+	top: 8px;
+	right: 10px;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: var(--color-primary, #47a5fd);
+}
+
+@keyframes weekStripDown {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* ===== 功能菜单弹层 ===== */
 .menu-mask {
 	position: fixed;
 	top: 0;
@@ -9,33 +167,50 @@
 }
 .menu-popup {
 	position: absolute;
-	top: 90px;
-	left: 16px;
-	background-color: var(--color-bg-card, #fff);
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-	padding: 8px 0;
-	min-width: 100px;
+	top: 100px;
+	left: 12px;
+	background: var(--color-bg-card, #fff);
+	border-radius: 18px;
+	box-shadow: 0 10px 30px rgba(31, 45, 61, 0.18);
+	padding: 8px;
+	min-width: 240px;
+	animation: menuPop 0.16s ease;
 }
 .menu-item {
-	padding: 12px 16px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 14px;
+	padding: 20px 18px;
+	border-radius: 12px;
+	transition: background 0.12s ease;
+}
+.menu-item:active {
+	background: var(--color-primary-faded, #f0f7ff);
+}
+.menu-item-icon {
+	width: 36px;
+	height: 36px;
+	flex-shrink: 0;
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	cursor: pointer;
-	border-bottom: 1px solid #f0f0f0;
-}
-.menu-item:last-child {
-	border-bottom: none;
+	justify-content: center;
+	background: var(--color-primary-light, #e8f4fd);
+	border-radius: 10px;
 }
 .menu-text {
-	font-size: 25px;
-	color: #333;
+	font-size: 28px;
+	font-weight: 500;
+	color: var(--color-text, #2c3e50);
 }
-.header-content {
-	padding: 4px;
-	margin-bottom: 20px;
-	height: 40px;
-	display: flex;
-	gap: 3px;
-	align-items: center;
+
+@keyframes menuPop {
+	from {
+		opacity: 0;
+		transform: translateY(-8px) scale(0.96);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
 }
