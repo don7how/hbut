@@ -12,7 +12,7 @@ export default defineAppConfig({
   window: {
     backgroundTextStyle: "light",
     navigationBarBackgroundColor: "#fff",
-    navigationBarTitleText: "课序",
+    navigationBarTitleText: "咪昵早八课序",
     navigationBarTextStyle: "black",
     navigationStyle: "custom"
   },
