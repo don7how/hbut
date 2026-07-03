@@ -36,8 +36,10 @@ export default function CourseHeader({
 
 	const handleAddCourse = async (schedule) => {
 		if (onAddCourseConfirm) {
+			// 失败会抛错（弹窗保持打开供修改），成功才走到关闭
 			await onAddCourseConfirm(schedule);
 		}
+		setShowAddModal(false);
 	};
 
 	const rqfwOf = (week) => {

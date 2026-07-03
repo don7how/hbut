@@ -2,7 +2,8 @@
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   width: 100%;
-  grid-auto-rows: 150px;
+  /* 行高与 TimeSlot.css 的 .time-slot、course/index.jsx 的 swiperHeight 保持一致 */
+  grid-auto-rows: 132px;
 }
 
 .course-card {

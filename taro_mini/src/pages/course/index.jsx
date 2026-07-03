@@ -18,7 +18,7 @@ import {
 	getExtroInfo,
 } from "../../service";
 import { getColorFromName } from "../../utils/getHashCode";
-import { addSchedule } from "../../service/AddSchedule";
+import { addSchedule, getCustomCourses } from "../../service/AddSchedule";
 import userManager from "../../service/userInfo";
 import runtimeLogger from "../../utils/runtimeLogger";
 import "./index.css";
@@ -103,7 +103,10 @@ export default function Index() {
 				]);
 
 				if (scheduleResult.status === "fulfilled") {
-					setCourses(scheduleResult.value || []);
+					setCourses([
+						...(scheduleResult.value || []),
+						...getCustomCourses(currentSemester),
+					]);
 				} else {
 					runtimeLogger.error("Course", "刷新课表失败", scheduleResult.reason);
 					hasError = true;
@@ -149,7 +152,7 @@ export default function Index() {
 	const handleAddCourseConfirm = useCallback(
 		async (schedule) => {
 			try {
-				await addSchedule(schedule);
+				addSchedule(currentSemester, schedule);
 				Taro.showToast({ title: "添加成功", icon: "success" });
 				refreshCourseData(); // 添加后刷新课表
 			} catch (err) {
@@ -158,7 +161,7 @@ export default function Index() {
 				throw err;
 			}
 		},
-		[refreshCourseData],
+		[refreshCourseData, currentSemester],
 	);
 
 	// 检测登录状态
@@ -262,7 +265,10 @@ export default function Index() {
 					(String(reason.bizMsg || "").includes("未发布") ||
 						String(reason.message || "").includes("未发布"));
 				setScheduleUnpublished(unpublished);
-				setCourses(schedRes.status === "fulfilled" ? (schedRes.value || []) : []);
+				setCourses([
+					...(schedRes.status === "fulfilled" ? (schedRes.value || []) : []),
+					...getCustomCourses(currentSemester),
+				]);
 				setTimeTable(timeRes.status === "fulfilled" ? (timeRes.value || []) : []);
 				if (schedRes.status === "rejected" && !unpublished) {
 					runtimeLogger.error("Course", "获取课表失败", schedRes.reason);
@@ -476,7 +482,8 @@ export default function Index() {
 		);
 	}
 
-	const swiperHeight = timeTable.length * 150;
+	// 行高 132 与 CourseGrid.css 的 grid-auto-rows、TimeSlot.css 的 .time-slot 保持一致
+	const swiperHeight = timeTable.length * 132;
 
 	return (
 		<SafeAreaView currentPath={currentPath}>
