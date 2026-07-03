@@ -1,90 +1,53 @@
-# taro_mini
-[![Latest Tag](https://img.shields.io/github/v/tag/Spinach5/taro_mini?label=latest)](https://github.com/Spinach5/taro_mini/tags)
-![GitHub Release Date](https://img.shields.io/github/release-date/Spinach5/taro_mini)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Gitee stars](https://gitee.com/damn_2/taro_mini/badge/star.svg?theme=dark)](https://gitee.com/damn_2/taro_mini)
-[![GitHub stars](https://img.shields.io/github/stars/Spinach5/taro_mini?style=social)](https://github.com/Spinach5/taro_mini)
-<p align="center">
-<img src="https://foruda.gitee.com/avatar/1777480666913616794/16193480_damn_2_1777480666.png" width="200">
-</p>
-本项目采用Vite+React+Sass构建，基于Taro框架
+# taro_mini —— 「咪昵早八课序」前端
 
-[gitee仓库](https://gitee.com/damn_2/taro_mini)
-[github仓库](https://github.com/Spinach5/taro_mini)
+「[咪昵早八课序](../README.md)」的前端子项目：**Taro 4.2 + React 18 + Vite**，一套代码编译为微信小程序与 H5。
 
-## 部署教程
-```sh
-#克隆项目
-git clone https://gitee.com/damn_2/taro_mini.git
+> 本目录基于 [Spinach 的 taro_mini 模板](https://gitee.com/damn_2/taro_mini)（[GitHub](https://github.com/Spinach5/taro_mini)，MIT）二次开发，见 [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md)。
 
-cd taro_mini/
+## 常用命令
 
-#下载依赖
-npm install
-#如果报错，显示依赖冲突，使用
-npm install --legacy-peer-deps
+```bash
+npm install              # 依赖冲突时：npm install --legacy-peer-deps
+
+npm run dev:weapp        # 微信小程序开发（产物在 dist/，用微信开发者工具打开）
+npm run dev:h5           # H5 开发（Vite 代理转发学校域名，解决跨域）
+npm run build:weapp      # 小程序生产构建
+npm run build:h5         # H5 生产构建
 ```
-## 构建
-- dev 模式（增加 --watch 参数） 将会监听文件修改。
-- build 模式（去掉 --watch 参数） 将不会监听文件修改，并会对代码进行压缩打包。
-开发环境(dev)
-```sh
-#网页端,支持热重载，修改代码，网页自动更新
-npm run dev:h5
 
-#微信小程序，支持热重载
-npm run dev:weapp
+## 环境变量
+
+首次开发需将仓库根目录的 `.env.example` 复制为本目录下的 `.env.development` 与 `.env.production`，并填入**你自己的**小程序 AppID。`.env.*` 已被 `.gitignore` 忽略，不会进仓库。
+
+## 源码结构
+
 ```
-生产环境(build)
-```sh
-# pnpm
-$ pnpm dev:weapp
-$ pnpm build:weapp
-
-# yarn
-$ yarn dev:weapp
-$ yarn build:weapp
-
-# npm script
-$ npm run dev:weapp
-$ npm run build:weapp
-$ taro build --type weapp --watch
-$ taro build --type weapp
-
-$ npx taro build --type weapp --watch
-$ npx taro build --type weapp
-
-# watch 同时开启压缩
-#cmd
-NODE_ENV=production && taro build --type weapp --watch 
-
-#bash
-NODE_ENV=production taro build --type weapp --watch # Bash
+src/
+├── pages/             # 主包（自定义 TabBar）：首页 / 课程表 / 我的
+├── modules/pages/     # 分包（按需加载）：登录、考试、排名、空教室、学籍、
+│                      #   办事导航、天气、设置、反馈、运行日志
+├── service/hbut/      # 教务系统 API 封装（成绩 / 课表 / 考试 / 学期周次 …），经 index.js 统一导出
+├── components/        # SafeAreaView（安全区 + 自定义 TabBar）等公共组件
+├── utils/             # 双端请求、CookiesManager、CacheManager、登录加密、凭据存储、运行日志
+└── config/api.js      # 各环境 API 地址与微信云托管配置
 ```
-### 小程序开发者工具
-下载并打开微信开发者工具，然后选择项目根目录进行预览。
 
-需要注意开发者工具的项目设置：
+## 双端差异的处理方式
 
-- 需要设置关闭 ES6 转 ES5 功能，开启可能报错
-- 需要设置关闭上传代码时样式自动补全，开启可能报错
-- 需要设置关闭代码压缩上传，开启可能报错
+平台差异统一用 Taro 的多端文件后缀实现，构建时按 `TARO_ENV` 自动选择：
 
-## 使用到的技术
-[Taro](https://docs.taro.zone/docs/)
+- `utils/request.h5.js` —— axios + `taro-axios-adapter`，走 Vite 开发代理；
+- `utils/request.weapp.js` —— `Taro.request`，手动处理重定向（最多 5 跳）与表单序列化；
+- `utils/loginEncrypt.h5.js` / `loginEncrypt.weapp.js` —— 登录加密的双端实现；
+- 小程序端生产环境通过 `wx.cloud.callContainer` 调用中转后端（配置见 `config/api.js` 的 `CLOUD`）。
 
-[React](https://zh-hans.react.dev/learn)
+## 相关文档
 
-[Vite](https://cn.vitejs.dev/)
+- [项目总览 / 架构说明](../README.md)
+- [贡献指南](../CONTRIBUTING.md) · [行为准则](../CODE_OF_CONDUCT.md)
+- [免责声明](../DISCLAIMER.md) · [安全政策](../SECURITY.md)
+- [第三方声明](../THIRD-PARTY-NOTICES.md)
 
-[Sass](https://sass-lang.com/)
+## 许可证
 
-[ESLint](https://eslint.org/)
-
-[Prettier](https://prettier.io/)
-
-[husky](https://typicode.github.io/husky/#/)
-
-## GitHub Star History
-
-[![Star History Chart](https://api.star-history.com/chart?repos=Spinach5/taro_mini&type=date&logscale&legend=top-left)](https://www.star-history.com/?repos=Spinach5%2Ftaro_mini&type=date&logscale=&legend=top-left)
+MIT，见本目录 [LICENSE](./LICENSE)（含上游模板的版权声明）。
