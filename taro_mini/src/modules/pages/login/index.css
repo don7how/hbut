@@ -134,12 +134,43 @@
   border: none;
 }
 
-/* 记住密码 */
+/* 记住密码：紧凑方形勾选，区别于底部圆形的协议勾选，视觉更像「设置项」 */
 .remember-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin: 6px 4px 18px;
+  gap: 12px;
+  margin: 4px 6px 28px;
+}
+
+.remember-checkbox {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 2px solid #cbd5e1;
+  background: var(--color-bg-card, #fff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.remember-checkbox.checked {
+  background: #2d8cff;
+  border-color: #2d8cff;
+}
+
+.remember-checkmark {
+  color: #fff;
+  font-size: 20px;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.remember-label {
+  font-size: 26px;
+  color: var(--color-text-secondary, #4a5a72);
+  letter-spacing: 0.5px;
 }
 
 /* 协议勾选 */
@@ -181,4 +212,53 @@
 
 .link {
   color: #2d8cff;
+}
+
+/* 协议确认弹窗（同意并继续） */
+.confirm-dialog {
+  width: 78%;
+  background: var(--color-bg-card, #fff);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.14);
+}
+
+.confirm-title {
+  text-align: center;
+  padding: 40px 32px 20px;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--color-text, #1a2c3e);
+}
+
+.confirm-content {
+  padding: 0 40px 36px;
+  font-size: 27px;
+  color: var(--color-text-secondary, #4a5a72);
+  line-height: 1.7;
+  text-align: justify;
+}
+
+.confirm-actions {
+  display: flex;
+  border-top: 1px solid var(--color-divider, #f0f2f5);
+}
+
+.confirm-btn {
+  flex: 1;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+}
+
+.confirm-btn-cancel {
+  color: var(--color-text-secondary, #8a99b0);
+  border-right: 1px solid var(--color-divider, #f0f2f5);
+}
+
+.confirm-btn-primary {
+  color: #2d8cff;
+  font-weight: 600;
 }

@@ -9,6 +9,7 @@ import { login } from "../../../service";
 import { getCasCaptcha } from "../../../service/hbut";
 import runtimeLogger from "../../../utils/runtimeLogger";
 import { loadCredentials, saveCredentials, clearCredentials } from "../../../utils/credentialStore";
+import { consumeReturnRoute, navigateToRoute } from "../../../utils/sessionGuard";
 import { AtIcon } from "taro-ui";
 import { MaterialCommunityIcons } from "taro-icons";
 
@@ -97,6 +98,7 @@ export default function Index() {
 	const [captcha, setCaptcha] = useState("");
 	const [captchaImg, setCaptchaImg] = useState("");
 	const [remember, setRemember] = useState(true);
+	const [showAgreeConfirm, setShowAgreeConfirm] = useState(false);
 
 	// 加载/刷新图片验证码（同时会初始化 CAS 会话，拿到 salt/execution）
 	const loadCaptcha = async () => {
@@ -126,7 +128,8 @@ export default function Index() {
 		}
 	}, []);
 
-	const handleLogin = async () => {
+	// 真正执行登录（协议已同意后才会走到这里）
+	const doLogin = async () => {
 		// 学号验证
 		if (!checkStuID(studentId)) {
 			setStudentIdError(true);
@@ -145,14 +148,6 @@ export default function Index() {
 		if (!captcha) {
 			Taro.showToast({
 				title: "请输入验证码",
-				icon: "none",
-			});
-			return;
-		}
-
-		if (!agreed) {
-			Taro.showToast({
-				title: "请阅读并同意用户协议和隐私政策",
 				icon: "none",
 			});
 			return;
@@ -178,12 +173,15 @@ export default function Index() {
 				duration: 1500,
 			});
 
-			// 延迟跳转，让用户看到成功提示
-			// 将原来的 switchTab 改为 redirectTo 或重新页面
+			// 延迟跳转，让用户看到成功提示。
+			// 若本次登录是「掉线被踢回登录页」触发的，跳回掉线前那一页；否则回「我的」。
 			setTimeout(() => {
-				Taro.reLaunch({
-					url: "/pages/user/index",
-				});
+				const back = consumeReturnRoute();
+				if (back) {
+					navigateToRoute(back);
+				} else {
+					Taro.reLaunch({ url: "/pages/user/index" });
+				}
 			}, 150);
 		} catch (error) {
 			Taro.hideLoading();
@@ -195,6 +193,23 @@ export default function Index() {
 			});
 			runtimeLogger.error("Login", "登录失败", error);
 		}
+	};
+
+	// 点击登录：协议未勾选时先弹「同意并继续」确认框。
+	// 用页面内自定义弹窗——原生 showModal 的按钮文案最多 4 个汉字，放不下「同意并继续」。
+	const handleLogin = () => {
+		if (!agreed) {
+			setShowAgreeConfirm(true);
+			return;
+		}
+		doLogin();
+	};
+
+	// 弹窗里点「同意并继续」：勾上协议框并直接继续登录
+	const handleAgreeAndContinue = () => {
+		setAgreed(true);
+		setShowAgreeConfirm(false);
+		doLogin();
 	};
 
 	const handleStudentIdInput = (e) => {
@@ -336,10 +351,10 @@ export default function Index() {
 					</View>
 
 					<View className="remember-row" onClick={() => setRemember(!remember)}>
-						<View className={`checkbox bora ${remember ? "checked" : ""}`}>
-							{remember && <Text className="checkmark">✓</Text>}
+						<View className={`remember-checkbox ${remember ? "checked" : ""}`}>
+							{remember && <Text className="remember-checkmark">✓</Text>}
 						</View>
-						<Text className="agreement-text">记住密码</Text>
+						<Text className="remember-label">记住密码</Text>
 					</View>
 
 					<Button className="login-btn" onClick={handleLogin}>
@@ -377,6 +392,48 @@ export default function Index() {
 						</Text>
 					</View>
 				</View>
+
+				{/* 协议确认弹窗（自定义实现：原生 showModal 按钮最多 4 个汉字，放不下「同意并继续」） */}
+				{showAgreeConfirm && (
+					<View className="modal-mask" onClick={() => setShowAgreeConfirm(false)}>
+						<View className="confirm-dialog" onClick={(e) => e.stopPropagation()}>
+							<View className="confirm-title">用户协议与隐私政策</View>
+							<View className="confirm-content">
+								<Text>登录前请阅读并同意</Text>
+								<Text
+									className="link"
+									onClick={() => setModalType("agreement")}
+								>
+									《用户协议》
+								</Text>
+								<Text>和</Text>
+								<Text
+									className="link"
+									onClick={() => setModalType("privacy")}
+								>
+									《隐私政策》
+								</Text>
+								<Text>
+									。点击「同意并继续」即表示你已阅读并同意上述条款。
+								</Text>
+							</View>
+							<View className="confirm-actions">
+								<View
+									className="confirm-btn confirm-btn-cancel"
+									onClick={() => setShowAgreeConfirm(false)}
+								>
+									<Text>取消</Text>
+								</View>
+								<View
+									className="confirm-btn confirm-btn-primary"
+									onClick={handleAgreeAndContinue}
+								>
+									<Text>同意并继续</Text>
+								</View>
+							</View>
+						</View>
+					</View>
+				)}
 
 				{/* 弹窗 */}
 				{modalType && (
