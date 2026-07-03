@@ -51,6 +51,7 @@ body[data-theme="dark"] .ci-sheet {
 	flex-shrink: 0;
 }
 
+/* 徽标底色取课程深色；暗色下改用深色调背景，保证白色图标可读 */
 .ci-badge {
 	flex-shrink: 0;
 	width: 76px;
@@ -59,7 +60,13 @@ body[data-theme="dark"] .ci-sheet {
 	align-items: center;
 	justify-content: center;
 	border-radius: 20px;
+	background: var(--course-fg, var(--color-primary, #47a5fd));
 	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+}
+
+.is-dark .ci-badge,
+body[data-theme="dark"] .ci-badge {
+	background: var(--course-bg, #1e2d4a);
 }
 
 .ci-head-main {
@@ -94,6 +101,8 @@ body[data-theme="dark"] .ci-sheet {
 	font-weight: 600;
 	padding: 6px 18px;
 	border-radius: 999px;
+	background: var(--course-bg, var(--color-primary-light, #e8f4fd));
+	color: var(--course-fg, var(--color-primary, #47a5fd));
 }
 
 .ci-close {

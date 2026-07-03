@@ -1,9 +1,9 @@
 // components/CourseInfoModal.jsx
 // 课程详情：底部毛玻璃弹层（与添加课程弹层同一设计语言）。
-// 课程色体现在左侧圆角徽标和标签底色上。
+// 课程色体现在左侧圆角徽标和标签底色上，取自 app.css 的 .course-tone-N 色板。
 import { View, Text, ScrollView } from "@tarojs/components";
 import { MaterialCommunityIcons } from "taro-icons";
-import { getBgFromColor } from "../utils/getHashCode";
+import { COURSE_TONE_COUNT } from "../utils/getHashCode";
 import "./CourseInfoModal.css";
 
 const WEEKDAY_CN = ["", "一", "二", "三", "四", "五", "六", "日"];
@@ -21,7 +21,10 @@ function val(v) {
 export default function CourseInfoModal({ visible, course, onClose }) {
 	if (!visible || !course) return null;
 
-	const color = course.color || "#47a5fd";
+	const tone =
+		Number.isInteger(course.tone) && course.tone >= 0 && course.tone < COURSE_TONE_COUNT
+			? course.tone
+			: 0;
 	const tags = [weekdayLabel(course.weekDay)];
 	if (course.periods) tags.push(`第 ${course.periods} 节`);
 
@@ -36,10 +39,13 @@ export default function CourseInfoModal({ visible, course, onClose }) {
 
 	return (
 		<View className="ci-mask" onClick={onClose}>
-			<View className="ci-sheet" onClick={(e) => e.stopPropagation()}>
+			<View
+				className={`ci-sheet course-tone-${tone}`}
+				onClick={(e) => e.stopPropagation()}
+			>
 				<View className="ci-handle" />
 				<View className="ci-head">
-					<View className="ci-badge" style={{ background: color }}>
+					<View className="ci-badge">
 						<MaterialCommunityIcons
 							name="book-open-variant"
 							size={20}
@@ -50,14 +56,7 @@ export default function CourseInfoModal({ visible, course, onClose }) {
 						<Text className="ci-name">{val(course.name)}</Text>
 						<View className="ci-tags">
 							{tags.map((t) => (
-								<Text
-									className="ci-tag"
-									key={t}
-									style={{
-										background: getBgFromColor(color),
-										color,
-									}}
-								>
+								<Text className="ci-tag" key={t}>
 									{t}
 								</Text>
 							))}

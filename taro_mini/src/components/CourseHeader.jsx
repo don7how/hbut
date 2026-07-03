@@ -10,6 +10,17 @@ import "./CourseHeader.css";
 // 周次 chip 迷你预览的空占位（7天×5段）
 const EMPTY_PREVIEW = new Array(35).fill(false);
 
+// 数字周次 → 中文（1→一 … 21→二十一），周次条上显示「第X周」
+const CN_DIGITS = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+function weekCn(n) {
+	const num = Number(n);
+	if (!Number.isInteger(num) || num <= 0 || num >= 100) return String(n);
+	if (num < 10) return CN_DIGITS[num];
+	const tens = Math.floor(num / 10);
+	const ones = num % 10;
+	return `${tens > 1 ? CN_DIGITS[tens] : ""}十${ones ? CN_DIGITS[ones] : ""}`;
+}
+
 export default function CourseHeader({
 	currentSemester,
 	currentWeek,
@@ -125,8 +136,8 @@ export default function CourseHeader({
 												/>
 											))}
 										</View>
-										<Text className="week-chip-num">
-											{week}
+										<Text className="week-chip-label">
+											第{weekCn(week)}周
 										</Text>
 									</View>
 								);

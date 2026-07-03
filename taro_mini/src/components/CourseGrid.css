@@ -17,12 +17,17 @@
   box-sizing: border-box;  /* 新增，使 padding 不撑大元素 */
   padding: 5px;
   margin: 0 auto;
+  border-radius: 12px;
+
+  /* 配色来自 .course-tone-N（app.css 课程色板），无色调时回退品牌蓝 */
+  background: var(--course-bg, var(--color-primary-light, #e8f4fd));
 }
 
 .course-name {
   font-weight: bold;
   font-size: 23px;
   line-height: 1.4;
+  color: var(--course-fg, var(--color-primary-dark, #3a8de6));
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -35,6 +40,7 @@
 
 .course-room {
   font-size: 23px;
+  color: var(--course-fg, var(--color-primary-dark, #3a8de6));
   margin-top: auto;
   display: -webkit-box;
   -webkit-box-orient: vertical;

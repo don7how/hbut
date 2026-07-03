@@ -134,11 +134,12 @@ body[data-theme="dark"] .week-mini-cell {
 	background: var(--color-primary, #47a5fd);
 }
 
-.week-chip-num {
-	font-size: 24px;
+.week-chip-label {
+	font-size: 22px;
 	font-weight: 600;
 	color: var(--color-text-secondary, #8899aa);
 	line-height: 1.2;
+	white-space: nowrap;
 }
 
 .week-chip.is-active {
@@ -146,7 +147,7 @@ body[data-theme="dark"] .week-mini-cell {
 	border-color: var(--color-primary, #47a5fd);
 	box-shadow: 0 4px 12px rgba(71, 165, 253, 0.25);
 }
-.week-chip.is-active .week-chip-num {
+.week-chip.is-active .week-chip-label {
 	color: var(--color-primary, #47a5fd);
 	font-weight: 700;
 }

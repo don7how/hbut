@@ -1,6 +1,5 @@
 import { View, Text } from "@tarojs/components";
 import "./CourseGrid.css";
-import { getBgFromColor } from "../utils/getHashCode";
 
 export default function CourseGrid({ gridCourses, rowCount = 1, onCardClick }) {
 	const safeCourses = gridCourses || [];
@@ -22,24 +21,19 @@ export default function CourseGrid({ gridCourses, rowCount = 1, onCardClick }) {
 		}
 	}
 
-	// 2. 课程卡片（覆盖在空白单元格上）
+	// 2. 课程卡片（覆盖在空白单元格上）：配色走 app.css 的 .course-tone-N 色板
 	const cards = safeCourses.map((course) => (
 		<View
 			key={course.id}
-			className="course-card bora"
+			className={`course-card course-tone-${course.tone ?? 0}`}
 			style={{
 				gridColumn: course.col + 1,
 				gridRow: `${course.row + 1} / span ${course.rowSpan}`,
-				backgroundColor: getBgFromColor(course.color),
 			}}
 			onClick={() => onCardClick && onCardClick(course)}
 		>
-			<Text className="course-name" style={{ color: course.color }}>
-				{course.name}
-			</Text>
-			<Text className="course-room" style={{ color: course.color }}>
-				{course.room}
-			</Text>
+			<Text className="course-name">{course.name}</Text>
+			<Text className="course-room">{course.room}</Text>
 		</View>
 	));
 

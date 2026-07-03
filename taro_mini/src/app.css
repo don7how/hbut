@@ -121,6 +121,160 @@ body[data-theme="dark"] {
 }
 
 /* ========================================
+   课程色板 —— 12 组「浅底 + 同色系深字」配对
+   课程名哈希 → 色调序号（utils/getHashCode.js 的 getToneFromName，
+   两处色值一一对应，改动须同步）。
+   莫兰迪式低饱和灰调：OKLCH 空间统一亮度/彩度设计，编译为 hex。
+   每组文字/背景对比度：浅色 ≥6.2:1，深色 ≥7.3:1（WCAG AA 为 4.5:1），
+   数值经脚本逐对验证，调整时请保持达标。
+   用法：容器挂 .course-tone-N，内部用 var(--course-bg) / var(--course-fg)。
+   ======================================== */
+
+/* 0 蓝 */
+.course-tone-0 {
+	--course-bg: #e8f1ff;
+	--course-fg: #3d577f;
+}
+
+.is-dark .course-tone-0,
+body[data-theme="dark"] .course-tone-0 {
+	--course-bg: #253245;
+	--course-fg: #aec6e8;
+}
+
+/* 1 灰蓝 */
+.course-tone-1 {
+	--course-bg: #def4ff;
+	--course-fg: #225e76;
+}
+
+.is-dark .course-tone-1,
+body[data-theme="dark"] .course-tone-1 {
+	--course-bg: #1b3541;
+	--course-fg: #9fcce0;
+}
+
+/* 2 青 */
+.course-tone-2 {
+	--course-bg: #daf6fa;
+	--course-fg: #13626a;
+}
+
+.is-dark .course-tone-2,
+body[data-theme="dark"] .course-tone-2 {
+	--course-bg: #17373b;
+	--course-fg: #9acfd5;
+}
+
+/* 3 蓝绿 */
+.course-tone-3 {
+	--course-bg: #dcf7f0;
+	--course-fg: #1d6457;
+}
+
+.is-dark .course-tone-3,
+body[data-theme="dark"] .course-tone-3 {
+	--course-bg: #1a3832;
+	--course-fg: #9ed0c4;
+}
+
+/* 4 绿 */
+.course-tone-4 {
+	--course-bg: #e3f6e5;
+	--course-fg: #39623f;
+}
+
+.is-dark .course-tone-4,
+body[data-theme="dark"] .course-tone-4 {
+	--course-bg: #243727;
+	--course-fg: #adceb0;
+}
+
+/* 5 橄榄 */
+.course-tone-5 {
+	--course-bg: #eef3dd;
+	--course-fg: #535c2b;
+}
+
+.is-dark .course-tone-5,
+body[data-theme="dark"] .course-tone-5 {
+	--course-bg: #30341e;
+	--course-fg: #c0caa1;
+}
+
+/* 6 杏黄 */
+.course-tone-6 {
+	--course-bg: #f9efda;
+	--course-fg: #695323;
+}
+
+.is-dark .course-tone-6,
+body[data-theme="dark"] .course-tone-6 {
+	--course-bg: #3a301a;
+	--course-fg: #d5c29c;
+}
+
+/* 7 陶土 */
+.course-tone-7 {
+	--course-bg: #ffece0;
+	--course-fg: #754b2e;
+}
+
+.is-dark .course-tone-7,
+body[data-theme="dark"] .course-tone-7 {
+	--course-bg: #412c1f;
+	--course-fg: #e1bba3;
+}
+
+/* 8 绯红 */
+.course-tone-8 {
+	--course-bg: #ffebe9;
+	--course-fg: #7a4642;
+}
+
+.is-dark .course-tone-8,
+body[data-theme="dark"] .course-tone-8 {
+	--course-bg: #432a28;
+	--course-fg: #e6b7b2;
+}
+
+/* 9 玫瑰 */
+.course-tone-9 {
+	--course-bg: #ffeaf1;
+	--course-fg: #764559;
+}
+
+.is-dark .course-tone-9,
+body[data-theme="dark"] .course-tone-9 {
+	--course-bg: #412932;
+	--course-fg: #e2b6c6;
+}
+
+/* 10 藕紫 */
+.course-tone-10 {
+	--course-bg: #fbeafc;
+	--course-fg: #6b486d;
+}
+
+.is-dark .course-tone-10,
+body[data-theme="dark"] .course-tone-10 {
+	--course-bg: #3c2b3c;
+	--course-fg: #d7b8d8;
+}
+
+/* 11 紫 */
+.course-tone-11 {
+	--course-bg: #f0eeff;
+	--course-fg: #574f7c;
+}
+
+.is-dark .course-tone-11,
+body[data-theme="dark"] .course-tone-11 {
+	--course-bg: #322e43;
+	--course-fg: #c4bee6;
+}
+
+/* ========================================
    全局基础
    ======================================== */
 ::-webkit-scrollbar { display:none; width:0; height:0; color:transparent; }

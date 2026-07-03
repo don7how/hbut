@@ -17,7 +17,7 @@ import {
 	getSemesterList,
 	getExtroInfo,
 } from "../../service";
-import { getColorFromName } from "../../utils/getHashCode";
+import { getToneFromName } from "../../utils/getHashCode";
 import { MaterialCommunityIcons } from "taro-icons";
 import { addSchedule, getCustomCourses } from "../../service/AddSchedule";
 import userManager from "../../service/userInfo";
@@ -353,7 +353,7 @@ export default function Index() {
 						col: colIndex,
 						row: startRow,
 						rowSpan,
-						color: getColorFromName(course.kcmc),
+						tone: getToneFromName(course.kcmc),
 						kcxz: course.kcxz || "未知",
 						xf: course.xf || "未知",
 						jxbzc: course.jxbzc || "未知",
