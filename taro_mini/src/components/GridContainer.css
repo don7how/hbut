@@ -36,6 +36,13 @@
   gap: 16rpx 8rpx;
 }
 
+/* 第二组（外部小程序）与上一组之间留出呼吸感 */
+.grid-section-more {
+  margin-top: 30rpx;
+  padding-top: 26rpx;
+  border-top: 1px solid var(--color-divider, #f0f2f5);
+}
+
 .is-dark .grid-container {
   box-shadow: 0 8rpx 30rpx rgba(0, 0, 0, 0.3);
 }

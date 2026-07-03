@@ -98,40 +98,57 @@
 .week-chip {
 	position: relative;
 	flex-shrink: 0;
-	min-width: 96px;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	padding: 12px 14px;
+	padding: 12px 14px 8px;
 	background: var(--color-bg-card, #fff);
+	border: 2px solid transparent;
 	border-radius: 14px;
 	box-shadow: 0 2px 8px rgba(31, 45, 61, 0.06);
+	box-sizing: border-box;
 	transition: transform 0.12s ease;
 }
 .week-chip:active {
 	transform: scale(0.95);
 }
 
-.week-chip-num {
-	font-size: 32px;
-	font-weight: 700;
-	color: var(--color-text, #2c3e50);
-	line-height: 1.1;
+/* 迷你课程预览：列=周一~日，行=节次段（每2节一段，晚上一段） */
+.week-mini-grid {
+	display: grid;
+	grid-template-columns: repeat(7, 11px);
+	grid-auto-rows: 11px;
+	gap: 4px;
+	margin-bottom: 8px;
 }
-.week-chip-date {
-	font-size: 18px;
+.week-mini-cell {
+	border-radius: 4px;
+	background: rgba(120, 130, 150, 0.16);
+}
+.is-dark .week-mini-cell,
+body[data-theme="dark"] .week-mini-cell {
+	background: rgba(150, 160, 190, 0.18);
+}
+.week-mini-cell.has-class {
+	background: var(--color-primary, #47a5fd);
+}
+
+.week-chip-num {
+	font-size: 24px;
+	font-weight: 600;
 	color: var(--color-text-secondary, #8899aa);
-	margin-top: 4px;
+	line-height: 1.2;
 }
 
 .week-chip.is-active {
-	background: var(--color-primary, #47a5fd);
-	box-shadow: 0 6px 16px rgba(71, 165, 253, 0.4);
+	background: var(--color-primary-faded, #f0f7ff);
+	border-color: var(--color-primary, #47a5fd);
+	box-shadow: 0 4px 12px rgba(71, 165, 253, 0.25);
 }
-.week-chip.is-active .week-chip-num,
-.week-chip.is-active .week-chip-date {
-	color: #fff;
+.week-chip.is-active .week-chip-num {
+	color: var(--color-primary, #47a5fd);
+	font-weight: 700;
 }
 
 .week-chip-dot {

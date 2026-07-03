@@ -20,6 +20,7 @@ function hexToRgba(hex, alpha) {
 
 export default function GridItem({
   url,
+  appId, // 提供后点击跳转到其他小程序（优先于 url）
   icon,
   text = "无",
   className = "",
@@ -31,6 +32,25 @@ export default function GridItem({
 }) {
   const handleClick = async () => {
     onClick();
+
+    // 跳转到其他小程序（微信会弹系统确认框）
+    if (appId && !developing) {
+      if (process.env.TARO_ENV !== "weapp") {
+        Taro.showToast({ title: "请在微信小程序中使用", icon: "none" });
+        return;
+      }
+      try {
+        await Taro.navigateToMiniProgram({ appId });
+      } catch (error) {
+        const msg = (error && error.errMsg) || "";
+        // 用户在确认框点了「取消」不算错误
+        if (msg.indexOf("cancel") === -1) {
+          runtimeLogger.error("Navigate", `跳转小程序失败: ${appId}`, error);
+          Taro.showToast({ title: "跳转失败", icon: "none", duration: 1600 });
+        }
+      }
+      return;
+    }
 
     // 功能开发中：提示并阻止跳转
     if (developing || !url) {

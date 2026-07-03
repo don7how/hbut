@@ -7,12 +7,16 @@ import AddCourseModal from "./AddCourseModal";
 import Dropdown from "./Dropdown";
 import "./CourseHeader.css";
 
+// 周次 chip 迷你预览的空占位（7天×5段）
+const EMPTY_PREVIEW = new Array(35).fill(false);
+
 export default function CourseHeader({
 	currentSemester,
 	currentWeek,
 	actualWeek,
 	weekList = [],
 	weekDataList = [],
+	weekPreviews = {}, // {周次: 25格布尔数组}，见 course/index.jsx
 	onWeekChange,
 	onRefresh,
 	onAddCourseConfirm, // 添加课程确认回调，接收 schedule 对象，返回 Promise
@@ -42,10 +46,6 @@ export default function CourseHeader({
 		setShowAddModal(false);
 	};
 
-	const rqfwOf = (week) => {
-		const info = weekDataList.find((d) => Number(d.zc) === Number(week));
-		return info?.rqfw || "";
-	};
 
 	return (
 		<>
@@ -105,7 +105,8 @@ export default function CourseHeader({
 								const isNow =
 									actualWeek &&
 									Number(week) === Number(actualWeek);
-								const date = rqfwOf(week);
+								const cells =
+									weekPreviews[week] || EMPTY_PREVIEW;
 								return (
 									<View
 										key={week}
@@ -116,18 +117,17 @@ export default function CourseHeader({
 										{isNow && !active && (
 											<View className="week-chip-dot" />
 										)}
+										<View className="week-mini-grid">
+											{cells.map((on, i) => (
+												<View
+													key={i}
+													className={`week-mini-cell ${on ? "has-class" : ""}`}
+												/>
+											))}
+										</View>
 										<Text className="week-chip-num">
 											{week}
 										</Text>
-										{date ? (
-											<Text className="week-chip-date">
-												{date}
-											</Text>
-										) : (
-											<Text className="week-chip-date">
-												周
-											</Text>
-										)}
 									</View>
 								);
 							})}

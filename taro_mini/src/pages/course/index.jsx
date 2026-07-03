@@ -18,6 +18,7 @@ import {
 	getExtroInfo,
 } from "../../service";
 import { getColorFromName } from "../../utils/getHashCode";
+import { MaterialCommunityIcons } from "taro-icons";
 import { addSchedule, getCustomCourses } from "../../service/AddSchedule";
 import userManager from "../../service/userInfo";
 import runtimeLogger from "../../utils/runtimeLogger";
@@ -39,6 +40,8 @@ export default function Index() {
 	const [courses, setCourses] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [weeksData, setWeeksData] = useState({});
+	// 周次条迷你预览：{周次: 35格布尔数组}，7天(一~日)×5段(每2节一段，晚上算一段)
+	const [weekPreviews, setWeekPreviews] = useState({});
 	const [modalVisible, setModalVisible] = useState(false);
 	const [currentCourse, setCurrentCourse] = useState(null);
 	const [weeksDataReady, setWeeksDataReady] = useState(false);
@@ -81,6 +84,7 @@ export default function Index() {
 		setCourses([]);
 		setLoading(true);
 		setWeeksData({});
+		setWeekPreviews({});
 		setWeekDataList([]);
 		setModalVisible(false);
 		setCurrentCourse(null);
@@ -310,10 +314,24 @@ export default function Index() {
 			periodIndexMap[parseInt(item.jc)] = idx;
 		});
 		const newData = {};
+		const newPreviews = {};
 		for (const week of weekList) {
 			const weekCourses = courses.filter((course) =>
 				course.zcstr?.some((w) => parseInt(w) === parseInt(week)),
 			);
+			// 迷你预览：列=周一~周日，行=节次段（1-2/3-4/5-6/7-8/第9节起的晚上）
+			const cells = new Array(35).fill(false);
+			for (const course of weekCourses) {
+				const day = parseInt(course.xingqi);
+				if (day < 1 || day > 7) continue;
+				for (const p of course.djc || []) {
+					const pn = parseInt(p);
+					if (!pn) continue;
+					const unit = pn >= 9 ? 5 : Math.ceil(pn / 2);
+					cells[(unit - 1) * 7 + (day - 1)] = true;
+				}
+			}
+			newPreviews[week] = cells;
 			const gridItems = weekCourses
 				.map((course, idx) => {
 					const weekDay = parseInt(course.xingqi);
@@ -348,6 +366,7 @@ export default function Index() {
 			newData[week] = gridItems;
 		}
 		setWeeksData(newData);
+		setWeekPreviews(newPreviews);
 	}, [isLoggedIn, loading, weekList, timeTable, courses]);
 
 	const handleWeekChange = useCallback(
@@ -493,6 +512,7 @@ export default function Index() {
 				actualWeek={actualWeek}
 				weekList={weekList}
 				weekDataList={weekDataList}
+				weekPreviews={weekPreviews}
 				onWeekChange={handleWeekChange}
 				onRefresh={() => refreshCourseData(true)}
 				onAddCourseConfirm={handleAddCourseConfirm}
@@ -546,8 +566,22 @@ export default function Index() {
 			</ScrollView>
 
 			{actualWeek && currentWeek !== actualWeek && semesterList.length > 0 && currentSemester === semesterList[semesterList.length - 1] && (
-				<View className="gobacktoday bora" onClick={handleBackToCurrentWeek}>
-					返回本周
+				<View className="back-to-week" onClick={handleBackToCurrentWeek}>
+					{Number(currentWeek) > Number(actualWeek) && (
+						<MaterialCommunityIcons
+							name="chevron-left"
+							size={15}
+							color="#47a5fd"
+						/>
+					)}
+					<Text className="back-to-week-text">返回本周</Text>
+					{Number(currentWeek) < Number(actualWeek) && (
+						<MaterialCommunityIcons
+							name="chevron-right"
+							size={15}
+							color="#47a5fd"
+						/>
+					)}
 				</View>
 			)}
 
