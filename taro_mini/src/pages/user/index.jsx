@@ -8,6 +8,7 @@ import userManager from "../../service/userInfo";
 import runtimeLogger from "../../utils/runtimeLogger";
 import { AtIcon } from "taro-ui";
 import { MaterialCommunityIcons } from "taro-icons";
+import useShare from "../../utils/useShare";
 
 import "./index.css";
 
@@ -35,6 +36,7 @@ const menuItems = [
 export default function Index() {
 	const router = useRouter();
 	const currentPath = router.path.split("?")[0];
+	useShare();
 	const [userInfo, setUserInfo] = useState(null);
 	const [loading, setLoading] = useState(true);
 

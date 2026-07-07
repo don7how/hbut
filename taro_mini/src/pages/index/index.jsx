@@ -9,11 +9,13 @@ import GridContainer from "../../components/GridContainer";
 import weatherManager from "../../service/weatherInfo";
 import { getBanner } from "../../service";
 import userManager from "../../service/userInfo";
+import useShare from "../../utils/useShare";
 import { MaterialCommunityIcons } from "taro-icons";
 
 export default function Index() {
 	const router = useRouter();
 	const currentPath = router.path.split("?")[0];
+	useShare();
 	const [weather, setWeather] = useState(null);
 	const [bannerList, setBannerList] = useState([]);
 

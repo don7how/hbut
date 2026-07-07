@@ -22,11 +22,13 @@ import { MaterialCommunityIcons } from "taro-icons";
 import { addSchedule, getCustomCourses } from "../../service/AddSchedule";
 import userManager from "../../service/userInfo";
 import runtimeLogger from "../../utils/runtimeLogger";
+import useShare from "../../utils/useShare";
 import "./index.css";
 
 export default function Index() {
 	const router = useRouter();
 	const currentPath = router.path.split("?")[0];
+	useShare();
 
 	const [isLoggedIn, setIsLoggedIn] = useState(null);
 	const [semesterList, setSemesterList] = useState([]);

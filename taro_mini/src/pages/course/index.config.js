@@ -5,5 +5,7 @@ export default definePageConfig({
 	enablePullDownRefresh: true,
 	backgroundColor: "#47a5fd",
 	backgroundTextStyle: "light",
+	enableShareAppMessage: true,
+	enableShareTimeline: true,
 	usingComponents: {}
 });
