@@ -9,6 +9,7 @@ import { AtIcon } from "taro-ui";
 import { getSemesterList } from "../../../service/hbut/CurrentSemester";
 import { getRanking } from "../../../service/hbut/getRanking";
 import userManager from "../../../service/userInfo";
+import { useTheme } from "../../../utils/theme";
 import "./index.scss";
 
 // 空选择 = 累计总排名
@@ -21,16 +22,22 @@ const SCOPES = [
 	{ key: "college", label: "学院/年级" },
 ];
 
-// 按百分位给名次上色：越靠前越亮
-function rankColor(percent) {
-	if (percent == null) return "#98a2b3";
-	if (percent <= 0.1) return "#f5a623"; // 前 10% 金
-	if (percent <= 0.3) return "#12b76a"; // 前 30% 绿
-	if (percent <= 0.6) return "#47a5fd"; // 前 60% 蓝
-	return "#98a2b3"; // 其余 灰
+// 按百分位上色：text 用于 28rpx 粗体数字（小字标准 ≥4.5:1，浅色加深），
+// fill 用于进度条填充（保留高亮度色相，数值文字已提供冗余信息）
+function rankTone(percent, dark) {
+	if (percent == null)
+		return dark ? { text: "#a9b4c6", fill: "#a9b4c6" } : { text: "#5d6779", fill: "#98a2b3" };
+	if (percent <= 0.1)
+		return dark ? { text: "#f5c064", fill: "#f5c064" } : { text: "#9a6a00", fill: "#f5a623" }; // 前 10% 金
+	if (percent <= 0.3)
+		return dark ? { text: "#57d9a3", fill: "#57d9a3" } : { text: "#0b7a46", fill: "#12b76a" }; // 前 30% 绿
+	if (percent <= 0.6)
+		return dark ? { text: "#7cbfff", fill: "#7cbfff" } : { text: "#1e6fc0", fill: "#47a5fd" }; // 前 60% 蓝
+	return dark ? { text: "#a9b4c6", fill: "#a9b4c6" } : { text: "#5d6779", fill: "#98a2b3" }; // 其余 灰
 }
 
 export default function Index() {
+	const { darkMode } = useTheme();
 	const [isLoggedIn, setIsLoggedIn] = useState(null);
 	const [semesterOptions, setSemesterOptions] = useState([]); // 新到旧
 	const [selectedIdx, setSelectedIdx] = useState([]); // 多选索引；空 = 总排名
@@ -198,7 +205,7 @@ export default function Index() {
 									{SCOPES.map(({ key, label }) => {
 										const cell = rk[key] || {};
 										const percent = cell.percent;
-										const color = rankColor(percent);
+										const tone = rankTone(percent, darkMode);
 										const fill =
 											percent != null
 												? Math.max(
@@ -219,7 +226,7 @@ export default function Index() {
 															className="rank-bar-fill"
 															style={{
 																width: `${fill}%`,
-																background: color,
+																background: tone.fill,
 															}}
 														/>
 													</View>
@@ -227,7 +234,7 @@ export default function Index() {
 												<View className="rank-nums">
 													<Text
 														className="rank-ratio"
-														style={{ color }}
+														style={{ color: tone.text }}
 													>
 														{cell.text || "—"}
 													</Text>

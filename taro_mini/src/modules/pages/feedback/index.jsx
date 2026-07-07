@@ -31,7 +31,7 @@ export default function Index() {
       <View className="feedback-content">
         <View className="feedback-card feedback-contact-card bora">
           <View className="feedback-contact-icon">
-            <AtIcon value="mail" size={30} color="#2563eb" />
+            <AtIcon value="mail" size={30} color="var(--fb-accent, #2563eb)" />
           </View>
           <Text className="feedback-contact-title">联系我们</Text>
           <Text className="feedback-contact-desc">

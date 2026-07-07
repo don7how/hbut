@@ -37,10 +37,10 @@ export function ThemeProvider({ children }) {
       if (process.env.TARO_ENV === "weapp") {
         Taro.setNavigationBarColor({
           frontColor: value ? "#ffffff" : "#000000",
-          backgroundColor: value ? "#1a1a2e" : "#ffffff",
+          backgroundColor: value ? "#1a1d2e" : "#ffffff",
         });
         Taro.setBackgroundColor({
-          backgroundColor: value ? "#1a1a2e" : "#ffffff",
+          backgroundColor: value ? "#1a1d2e" : "#ffffff",
         });
         console.log("[ThemeProvider] WeApp nav/background updated");
       }

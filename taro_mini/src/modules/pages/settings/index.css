@@ -84,6 +84,11 @@
 	background-color: #d5dae0;
 }
 
+.is-dark .custom-switch-off,
+body[data-theme="dark"] .custom-switch-off {
+	background-color: #454b6b;
+}
+
 .custom-switch-thumb {
 	width: 26px;
 	height: 26px;

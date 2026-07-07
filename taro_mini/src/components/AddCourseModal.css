@@ -169,8 +169,15 @@ body[data-theme="dark"] .acm-input-box {
 }
 
 .acm-placeholder {
-	color: var(--color-text-muted, #b0bec5);
+	/* 占位符按功能文本对待（与登录页一致）：白底 4.79:1 / 深底 5.11:1 */
+	color: #5d7091;
 	font-size: 28px;
+}
+
+.is-dark .acm-placeholder,
+body[data-theme="dark"] .acm-placeholder {
+	/* 弹层卡片底 #232740 比登录输入框底更亮，需更亮的占位色（4.96:1） */
+	color: #8d95b8;
 }
 
 /* 多选 chip 网格：单点切换，划过连选 */
@@ -229,7 +236,7 @@ body[data-theme="dark"] .acm-chip {
 
 .acm-hint-text {
 	font-size: 22px;
-	color: var(--color-text-muted, #b0bec5);
+	color: var(--color-text-secondary, #8899aa);
 }
 
 .acm-footer {

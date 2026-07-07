@@ -9,7 +9,7 @@ import { getTimeTable } from "../../../service/hbut/GetTimeTable";
 import { getEmptyRoom } from "../../../service/hbut/getEmptyClassRoom";
 import { getCurrentWeek } from "../../../service/hbut/CurrentWeek";
 import { getSemesterList } from "../../../service/hbut/CurrentSemester";
-import { getColorFromName, getBgFromColor } from "../../../utils/getHashCode";
+import { getToneFromName } from "../../../utils/getHashCode";
 import userManager from "../../../service/userInfo";
 import { AtIcon } from "taro-ui";
 import HeadStatus from "../../../components/HeadStatus"
@@ -77,7 +77,8 @@ function RoomFilters({ buildingNames, weekOptions, sectionOptions, selected, onC
 }
 
 function RoomCard({ room, typeName }) {
-  const typeColor = getColorFromName(typeName || room.jslx || "默认");
+  // 复用课程色板 .course-tone-N（app.css，含深色配对），不再内联浅色 hex
+  const tone = getToneFromName(typeName || room.jslx || "默认");
 
   return (
     <View className="room-card">
@@ -86,7 +87,7 @@ function RoomCard({ room, typeName }) {
         <Text className="room-info">教学楼：{room.jxlmc}</Text>
         <Text className="room-seats">座位数：{room.maxvolume}</Text>
       </View>
-      <Text className="room-type" style={{ color: typeColor, background: getBgFromColor(typeColor) }}>
+      <Text className={`room-type course-tone-${tone}`}>
         {typeName || "-"}
       </Text>
     </View>

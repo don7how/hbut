@@ -9,6 +9,7 @@ import { AtIcon } from "taro-ui";
 import { getSemesterList } from "../../../service/hbut/CurrentSemester";
 import { getExamInfo } from "../../../service/hbut/ExamInfo";
 import userManager from "../../../service/userInfo";
+import { useTheme } from "../../../utils/theme";
 import "./index.scss";
 
 function parseExamTime(kssj) {
@@ -19,12 +20,21 @@ function parseExamTime(kssj) {
   return { start, end };
 }
 
-function getExamStatus(kssj) {
+// 状态胶囊（24rpx 小字 → ≥4.5:1）：文字色对「淡色胶囊底叠在卡片上」的实际混合色校准，浅深两套
+function getExamStatus(kssj, dark) {
   const { start, end } = parseExamTime(kssj);
   const now = Date.now();
-  if (now < start.getTime()) return { text: "待开始", color: "#12b76a", bg: "rgba(18,183,106,0.12)" };
-  if (now <= end.getTime()) return { text: "进行中", color: "#f79009", bg: "rgba(247,144,9,0.14)" };
-  return { text: "已结束", color: "#98a2b3", bg: "rgba(152,162,179,0.14)" };
+  if (now < start.getTime())
+    return dark
+      ? { text: "待开始", color: "#4ecf94", bg: "rgba(46,204,143,0.16)" }
+      : { text: "待开始", color: "#0e7d4c", bg: "rgba(18,183,106,0.12)" };
+  if (now <= end.getTime())
+    return dark
+      ? { text: "进行中", color: "#f2b04b", bg: "rgba(247,144,9,0.16)" }
+      : { text: "进行中", color: "#9a5b00", bg: "rgba(247,144,9,0.14)" };
+  return dark
+    ? { text: "已结束", color: "#a9b4c6", bg: "rgba(152,162,179,0.16)" }
+    : { text: "已结束", color: "#5d6779", bg: "rgba(152,162,179,0.14)" };
 }
 
 function formatExamDate(kssj) {
@@ -34,6 +44,7 @@ function formatExamDate(kssj) {
 }
 
 export default function Index() {
+  const { darkMode } = useTheme();
   const [isLoggedIn, setIsLoggedIn] = useState(null);
   const [semesterList, setSemesterList] = useState([]);
   const [currentSemester, setCurrentSemester] = useState(null);
@@ -170,7 +181,7 @@ export default function Index() {
           </View>
         ) : (
           exams.map((exam, index) => {
-              const status = getExamStatus(exam.kssj);
+              const status = getExamStatus(exam.kssj, darkMode);
               const infoRows = [
                 { label: "批次", value: exam.kspcmc },
                 { label: "教室", value: exam.jsmc },

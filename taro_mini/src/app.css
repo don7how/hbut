@@ -62,7 +62,7 @@ page {
 	--color-bg-card: #232740;
 	--color-text: #e4e6f0;
 	--color-text-secondary: #8890b0;
-	--color-text-muted: #5c6280;
+	--color-text-muted: #6f76a0; /* 仅限装饰元素（箭头/图标）：达到非文本 3:1；正文一律用 secondary 及以上 */
 	--color-border: #2a2e44;
 	--color-divider: #262a3e;
 	--color-primary-light: #1e2d4a;
@@ -83,7 +83,13 @@ body[data-theme="dark"] {
 	--color-bg-card: #232740;
 	--color-text: #e4e6f0;
 	--color-text-secondary: #8890b0;
+	--color-text-muted: #6f76a0; /* 仅限装饰元素（箭头/图标）：达到非文本 3:1；正文一律用 secondary 及以上 */
 	--color-border: #2a2e44;
+	--color-divider: #262a3e;
+	--color-primary-light: #1e2d4a;
+	--color-primary-faded: #1a2640;
+	--shadow-card: 0 2rpx 16rpx rgba(0,0,0,0.2);
+	--shadow-fab: 0 6rpx 24rpx rgba(71,165,253,0.2);
 	--bg-primary: #1a1d2e;
 	--bg-card: #232740;
 	--text-primary: #e4e6f0;
@@ -305,7 +311,7 @@ body[data-theme="dark"] .course-tone-11 {
 }
 .modal-container {
 	width: 84%;
-	background: #fff;
+	background: var(--color-bg-card, #fff);
 	border-radius: 20rpx;
 	overflow: hidden;
 	box-shadow: 0 16rpx 48rpx rgba(0,0,0,0.12);
@@ -344,5 +350,5 @@ body[data-theme="dark"] .course-tone-11 {
   font-size: 80px;
   font-weight: bold;
   text-align: center;
-  color: #333;
+  color: var(--color-text, #2c3e50);
 }

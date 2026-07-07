@@ -52,8 +52,10 @@ export default function SafeAreaView({ children, currentPath, className }) {
 				}}
 			>
 				{children}
+				{/* TabBar 必须放在主题容器内：.is-dark 的 token 覆盖靠祖先链生效，
+				    放在外面会导致深色模式下 TabBar 始终是浅色（fixed 定位不受 DOM 位置影响布局） */}
+				<TabBar currentPath={currentPath} />
 			</View>
-			<TabBar currentPath={currentPath} />
 		</>
 	);
 }

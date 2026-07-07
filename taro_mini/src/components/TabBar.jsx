@@ -40,20 +40,28 @@ export default function TabBar({ currentPath }) {
 					<AtIcon
 						value={item.iconClass}
 						className="tab-bar-icon"
-						color={selectedIndex === index ? "#47a5fd" : "#000000"} // color 直接传字符串
+						color={
+							selectedIndex === index
+								? "var(--tab-active, #47a5fd)"
+								: "var(--tab-inactive, #2c3e50)"
+						}
 					/>
 					{/* <View
 						className={`${item.iconClass} tab-bar-icon`}
 						style={{
 							color:
-								selectedIndex === index ? "#47a5fd" : "#000000",
+								selectedIndex === index
+									? "var(--tab-active, #47a5fd)"
+									: "var(--tab-inactive, #2c3e50)",
 						}}
 					/> */}
 					<Text
 						className="tab-bar-text"
 						style={{
 							color:
-								selectedIndex === index ? "#47a5fd" : "#000000",
+								selectedIndex === index
+									? "var(--tab-active, #47a5fd)"
+									: "var(--tab-inactive, #2c3e50)",
 						}}
 					>
 						{item.text}

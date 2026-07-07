@@ -74,13 +74,11 @@ export default function WeekHeader({ currentWeek, weekDataList = [] }) {
 						>
 							<Text
 								className="day-number"
-								style={today ? { color: "#007aff", fontWeight: "bold" } : undefined}
 							>
 								{item.date}
 							</Text>
 							<Text
 								className="day-week"
-								style={today ? { color: "#007aff", fontWeight: "bold" } : undefined}
 							>
 								{item.weekStr}
 							</Text>

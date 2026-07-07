@@ -9,6 +9,16 @@
 	background: var(--color-bg-card, #ffffff);
 	border-top: 1px solid var(--color-border, #eef1f5);
 	box-shadow: 0 -2rpx 16rpx rgba(0, 0, 0, 0.03);
+	/* 图标/文字色经 JSX 内联 var() 引用；深色高亮提亮一档保证小字对比（≥4.5:1） */
+	--tab-active: #47a5fd;
+	--tab-inactive: #2c3e50;
+}
+
+.is-dark .tab-bar,
+body[data-theme="dark"] .tab-bar {
+	--tab-active: #6db9ff;
+	--tab-inactive: #8890b0;
+	box-shadow: 0 -2rpx 16rpx rgba(0, 0, 0, 0.3);
 }
 
 .tab-bar .tab-bar-item {

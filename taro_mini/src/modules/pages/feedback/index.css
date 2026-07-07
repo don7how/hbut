@@ -1,6 +1,13 @@
 .feedback-content {
   padding: 16px;
   min-height: 100vh;
+  /* 页面强调蓝：深色下按深底提亮（≥4.5:1），图标经 JSX var() 引用 */
+  --fb-accent: #2563eb;
+}
+
+.is-dark .feedback-content,
+body[data-theme="dark"] .feedback-content {
+  --fb-accent: #82aaff;
 }
 
 .feedback-card {
@@ -23,7 +30,7 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #eff6ff;
+  background: var(--color-primary-light, #eff6ff);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -33,13 +40,13 @@
 .feedback-contact-title {
   font-size: 26px;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--color-text, #1a1a1a);
   margin-bottom: 12px;
 }
 
 .feedback-contact-desc {
   font-size: 22px;
-  color: #888;
+  color: var(--color-text-secondary, #8899aa);
   line-height: 1.6;
   margin-bottom: 24px;
 }
@@ -50,7 +57,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  background: #f7f8fa;
+  background: var(--color-bg, #f7f8fa);
   box-sizing: border-box;
 }
 
@@ -58,7 +65,7 @@
   flex: 1;
   min-width: 0;
   font-size: 22px;
-  color: #2563eb;
+  color: var(--fb-accent, #2563eb);
   font-weight: 500;
   word-break: break-all;
   text-align: left;

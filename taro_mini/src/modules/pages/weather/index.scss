@@ -5,6 +5,31 @@
   display: flex;
   flex-direction: column;
   width: 100%;
+  /* 高/低温强调色：26rpx 常规字重按各自卡底校准 ≥4.5:1 */
+  --temp-high: #c93225;
+  --temp-low: #1f6fc4;
+}
+
+.is-dark .weather-page,
+body[data-theme="dark"] .weather-page {
+  --temp-high: #ff9292;
+  --temp-low: #7cbfff;
+}
+
+/* 深色：毛玻璃卡片换深色基底，分隔线用浅色描边 */
+.is-dark .current-weather-card,
+.is-dark .hourly-card,
+.is-dark .daily-item,
+body[data-theme="dark"] .current-weather-card,
+body[data-theme="dark"] .hourly-card,
+body[data-theme="dark"] .daily-item {
+  background: rgba(35, 39, 64, 0.85);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.is-dark .weather-extra,
+body[data-theme="dark"] .weather-extra {
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
 
 // ========== Current Weather Card ==========
@@ -29,7 +54,7 @@
 
 .weather-location {
   font-size: 26px;
-  color: #666;
+  color: var(--color-text-secondary, #8899aa);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -37,7 +62,7 @@
 
 .weather-update-time {
   font-size: 20px;
-  color: #bbb;
+  color: var(--color-text-secondary, #8899aa);
 }
 
 .weather-location-icon {
@@ -53,14 +78,14 @@
 
 .weather-desc {
   font-size: 32px;
-  color: #333;
+  color: var(--color-text, #2c3e50);
   font-weight: 500;
 }
 
 .weather-temp-current {
   font-size: 96px;
   font-weight: 300;
-  color: #1a1a1a;
+  color: var(--color-text, #1a1a1a);
   line-height: 1;
   margin-bottom: 8px;
 }
@@ -73,11 +98,11 @@
 
 .weather-hi-lo-item {
   font-size: 26px;
-  color: #666;
+  color: var(--color-text-secondary, #8899aa);
 }
 
 .weather-hi-lo-label {
-  color: #999;
+  color: var(--color-text-secondary, #8899aa);
 }
 
 .weather-extra {
@@ -97,17 +122,17 @@
 
 .weather-extra-icon {
   font-size: 24px;
-  color: #999;
+  color: var(--color-text-secondary, #8899aa);
 }
 
 .weather-extra-value {
   font-size: 24px;
-  color: #555;
+  color: var(--color-text, #2c3e50);
 }
 
 .weather-extra-label {
   font-size: 20px;
-  color: #aaa;
+  color: var(--color-text-secondary, #8899aa);
 }
 
 // ========== Section Header ==========
@@ -115,7 +140,7 @@
   padding: 28px 32px 14px;
   font-size: 30px;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--color-text, #2c3e50);
 }
 
 // ========== Hourly Forecast ==========
@@ -149,12 +174,12 @@
 
 .hourly-time {
   font-size: 24px;
-  color: #999;
+  color: var(--color-text-secondary, #8899aa);
 }
 
 .hourly-temp {
   font-size: 28px;
-  color: #333;
+  color: var(--color-text, #2c3e50);
   font-weight: 500;
 }
 
@@ -186,13 +211,13 @@
 
 .daily-day {
   font-size: 28px;
-  color: #333;
+  color: var(--color-text, #2c3e50);
   font-weight: 500;
 }
 
 .daily-date-sub {
   font-size: 22px;
-  color: #aaa;
+  color: var(--color-text-secondary, #8899aa);
   order: -1;
 }
 
@@ -206,7 +231,7 @@
 .daily-desc {
   flex: 1;
   font-size: 26px;
-  color: #666;
+  color: var(--color-text-secondary, #8899aa);
   padding: 0 12px;
 }
 
@@ -220,19 +245,19 @@
 
 .daily-temp-sep {
   font-size: 26px;
-  color: #ccc;
+  color: var(--color-text-secondary, #8899aa);
   font-weight: 400;
 }
 
 .daily-temp-high {
   font-size: 26px;
-  color: #e74c3c;
+  color: var(--temp-high, #c93225);
   font-weight: 500;
 }
 
 .daily-temp-low {
   font-size: 26px;
-  color: #47a5fd;
+  color: var(--temp-low, #1f6fc4);
   font-weight: 500;
 }
 
@@ -245,7 +270,7 @@
 
 .data-source-text {
   font-size: 22px;
-  color: #bbb;
+  color: var(--color-text-secondary, #8899aa);
 }
 
 // ========== Error state ==========
@@ -261,7 +286,7 @@
 
 .error-text {
   font-size: 28px;
-  color: #999;
+  color: var(--color-text-secondary, #8899aa);
 }
 
 .retry-btn {

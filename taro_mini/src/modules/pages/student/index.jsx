@@ -9,16 +9,18 @@ import { AtIcon } from "taro-ui";
 import { getScores } from "../../../service/hbut/getScores";
 import { getSemesterList } from "../../../service/hbut/CurrentSemester";
 import userManager from "../../../service/userInfo";
+import { useTheme } from "../../../utils/theme";
 import "./index.scss";
 
 const PASS_OPTIONS = ["全部", "及格", "不及格"];
 const SORT_OPTIONS = ["请选择", "成绩从高到低", "成绩从低到高"];
 
-function getScoreColor(score) {
-  if (score == null || Number.isNaN(score)) return "#98a2b3";
-  if (score >= 80) return "#12b76a";
-  if (score >= 60) return "#f79009";
-  return "#f04438";
+// 分数色（46rpx 粗体 → WCAG 大字标准 ≥3:1）：浅色加深、深色提亮，两套分别对白卡/深卡校准
+function getScoreColor(score, dark) {
+  if (score == null || Number.isNaN(score)) return dark ? "#98a2b3" : "#7d8899";
+  if (score >= 80) return dark ? "#2ecc8f" : "#0f9d58";
+  if (score >= 60) return dark ? "#f79009" : "#d97706";
+  return dark ? "#f56b62" : "#f04438";
 }
 
 function getScoreText(score) {
@@ -27,6 +29,7 @@ function getScoreText(score) {
 }
 
 export default function Index() {
+  const { darkMode } = useTheme();
   const [isLoggedIn, setIsLoggedIn] = useState(null);
   const [semesterList, setSemesterList] = useState([]);
   const [allScores, setAllScores] = useState([]);
@@ -205,7 +208,7 @@ export default function Index() {
               <Text className="score-summary-text">共 {filteredScores.length} 门课程</Text>
             </View>
             {filteredScores.map((item, index) => {
-              const color = getScoreColor(item.zhcj);
+              const color = getScoreColor(item.zhcj, darkMode);
               const text = getScoreText(item.zhcj);
               return (
                 <View className="score-card" key={index}>

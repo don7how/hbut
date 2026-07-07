@@ -83,11 +83,12 @@
   bottom: -34px;
   left: 4px;
   font-size: 22px;
-  color: #ff4d4f;
+  color: #d9363e;
 }
 
 .placeholder {
-  color: #b9c3d0;
+  /* 占位符也是功能文本（WCAG 1.4.3 同样要求 ≥4.5:1），#b9c3d0 只有 1.65:1 */
+  color: #5d7091;
   font-size: 28px;
 }
 
@@ -261,4 +262,49 @@
 .confirm-btn-primary {
   color: #2d8cff;
   font-weight: 600;
+}
+
+/* ===== 深色模式 =====
+   输入框用比卡片更深的凹陷面；错误/占位/链接按深底重新校准（均 ≥4.5:1） */
+.is-dark .input-field,
+body[data-theme="dark"] .input-field {
+  background: #1a1d2e;
+}
+
+.is-dark .input-field:focus,
+body[data-theme="dark"] .input-field:focus {
+  border-color: #6ab2ff;
+  background: #161927;
+}
+
+.is-dark .input-field.input-error,
+body[data-theme="dark"] .input-field.input-error {
+  background: rgba(255, 77, 79, 0.1);
+}
+
+.is-dark .input-error-text,
+body[data-theme="dark"] .input-error-text {
+  color: #ff7875;
+}
+
+.is-dark .placeholder,
+body[data-theme="dark"] .placeholder {
+  color: #858db0;
+}
+
+.is-dark .remember-checkbox,
+.is-dark .checkbox,
+body[data-theme="dark"] .remember-checkbox,
+body[data-theme="dark"] .checkbox {
+  border-color: #454b6b;
+}
+
+.is-dark .link,
+body[data-theme="dark"] .link {
+  color: #6ab2ff;
+}
+
+.is-dark .confirm-btn-primary,
+body[data-theme="dark"] .confirm-btn-primary {
+  color: #6ab2ff;
 }

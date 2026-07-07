@@ -189,7 +189,7 @@ export default function Weather() {
             <View className="weather-location">
               <MaterialCommunityIcons
                 name="map-marker"
-                color="#999"
+                color="var(--color-text-secondary, #8899aa)"
                 size={22}
               />
               <Text>{locationText || "--"}</Text>
@@ -240,7 +240,7 @@ export default function Weather() {
                   <Text className="weather-extra-label">湿度</Text>
                 </View>
                 <View className="weather-extra-item">
-                  <MaterialCommunityIcons name="weather-windy" color="#999" size={24} />
+                  <MaterialCommunityIcons name="weather-windy" color="var(--color-text-secondary, #8899aa)" size={24} />
                   <Text className="weather-extra-value">
                     {current.windSpeed != null
                       ? `${current.windSpeed} km/h`

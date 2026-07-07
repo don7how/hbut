@@ -10,9 +10,16 @@
 }
 
 .class-time {
-  color: var(--color-text-muted, #999999);
+  /* 时间小字直接坐在页面渐变上，首行区段最蓝约 #90c8fe：
+     色值须在全渐变区段 ≥4.5:1（WCAG AA 小字），muted/secondary 均不够深 */
+  color: #40505f;
   font-size: 23px;
   line-height: 1.35;
+}
+
+.is-dark .class-time,
+body[data-theme="dark"] .class-time {
+  color: var(--color-text-secondary, #8890b0);
 }
 
 .order {

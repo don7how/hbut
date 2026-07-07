@@ -23,28 +23,36 @@
 .month-unit {
   font-size: 35px;
   font-weight: bold;
-  color: #000;
+  color: var(--color-text, #2c3e50);
   line-height: 1.2;
 }
 
 .day-number {
   font-size: 30px;
   font-weight: normal;
-  color: #000;
+  color: var(--color-text, #2c3e50);
   line-height: 1.2;
   font-weight: bold;
 }
 
 .day-week {
   font-size: 30px;
-  color: #000;
+  color: var(--color-text, #2c3e50);
 }
 
 .week-day-box.today {
   background-color: var(--color-bg-card, #fff);
 }
+/* 今日高亮蓝：白卡上需 ≥4.5:1（30rpx 粗体仍属小字），#007aff 只有 4.0 故加深；深色卡上提亮 */
 .week-day-box.today .day-number,
 .week-day-box.today .day-week {
-  color: #007aff;
+  color: #0066d6;
   font-weight: bold;
+}
+
+.is-dark .week-day-box.today .day-number,
+.is-dark .week-day-box.today .day-week,
+body[data-theme="dark"] .week-day-box.today .day-number,
+body[data-theme="dark"] .week-day-box.today .day-week {
+  color: #7cbfff;
 }

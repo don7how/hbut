@@ -21,9 +21,12 @@ export default function Loading({ text = "加载中..." }) {
 				value="loading"
 				size={99}
 				className="spin-icon"
+				color="var(--color-primary, #47a5fd)"
 				style={{ marginBottom: "12px" }}
 			/>
-			<Text style={{ fontSize: "28px", color: "#333" }}>{text}</Text>
+			<Text style={{ fontSize: "28px", color: "var(--color-text, #2c3e50)" }}>
+				{text}
+			</Text>
 		</View>
 	);
 }

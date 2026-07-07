@@ -74,7 +74,7 @@
 
 .room-seats {
   font-size: 24px;
-  color: var(--color-text-muted, #bbb);
+  color: var(--color-text-secondary, #8899aa);
   line-height: 1.6;
 }
 
@@ -84,6 +84,9 @@
   font-weight: 600;
   padding: 8px 22px;
   border-radius: 999px;
+  /* 配色来自 .course-tone-N（含深色配对） */
+  color: var(--course-fg, #3d577f);
+  background: var(--course-bg, #e8f1ff);
 }
 
 .empty-view {
