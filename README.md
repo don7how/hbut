@@ -1,4 +1,4 @@
-<div align="center">
+
 
 
 
@@ -11,6 +11,7 @@
 [![React](https://img.shields.io/badge/React-18-61dafb.svg)](https://react.dev/)
 [![Java](https://img.shields.io/badge/JDK-17-e76f00.svg)](https://adoptium.net/)
 [![Platform](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-%E5%BE%AE%E4%BF%A1%E5%B0%8F%E7%A8%8B%E5%BA%8F%20%7C%20H5-07c160.svg)](#快速开始)
+<div align="center">
 <img src="./docs/logo.png" width="150" alt="咪昵早八课序" />
 </div>
 
