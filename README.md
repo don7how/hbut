@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./docs/logo.png" width="150" alt="咪昵早八课序" />
+
 
 # 咪昵早八课序
 
@@ -11,8 +11,7 @@
 [![React](https://img.shields.io/badge/React-18-61dafb.svg)](https://react.dev/)
 [![Java](https://img.shields.io/badge/JDK-17-e76f00.svg)](https://adoptium.net/)
 [![Platform](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-%E5%BE%AE%E4%BF%A1%E5%B0%8F%E7%A8%8B%E5%BA%8F%20%7C%20H5-07c160.svg)](#快速开始)
-[![star](https://gitee.com/don07/hbut/badge/star.svg?theme=dark)](https://gitee.com/don07/hbut)
-
+<img src="./docs/logo.png" width="150" alt="咪昵早八课序" />
 </div>
 
 > ⚠️ **本项目为个人开发的非官方工具，与湖北工业大学无任何隶属或授权关系**，仅供学习交流与个人使用。请务必阅读[免责声明](./DISCLAIMER.md)。
