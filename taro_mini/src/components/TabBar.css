@@ -11,7 +11,7 @@
 	box-shadow: 0 -2rpx 16rpx rgba(0, 0, 0, 0.03);
 	/* 图标/文字色经 JSX 内联 var() 引用；深色高亮提亮一档保证小字对比（≥4.5:1） */
 	--tab-active: #47a5fd;
-	--tab-inactive: #2c3e50;
+	--tab-inactive: #000000;
 }
 
 .is-dark .tab-bar,

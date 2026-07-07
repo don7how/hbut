@@ -5,31 +5,6 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  /* 高/低温强调色：26rpx 常规字重按各自卡底校准 ≥4.5:1 */
-  --temp-high: #c93225;
-  --temp-low: #1f6fc4;
-}
-
-.is-dark .weather-page,
-body[data-theme="dark"] .weather-page {
-  --temp-high: #ff9292;
-  --temp-low: #7cbfff;
-}
-
-/* 深色：毛玻璃卡片换深色基底，分隔线用浅色描边 */
-.is-dark .current-weather-card,
-.is-dark .hourly-card,
-.is-dark .daily-item,
-body[data-theme="dark"] .current-weather-card,
-body[data-theme="dark"] .hourly-card,
-body[data-theme="dark"] .daily-item {
-  background: rgba(35, 39, 64, 0.85);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-}
-
-.is-dark .weather-extra,
-body[data-theme="dark"] .weather-extra {
-  border-top-color: rgba(255, 255, 255, 0.08);
 }
 
 // ========== Current Weather Card ==========
@@ -54,7 +29,7 @@ body[data-theme="dark"] .weather-extra {
 
 .weather-location {
   font-size: 26px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #666;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -62,7 +37,7 @@ body[data-theme="dark"] .weather-extra {
 
 .weather-update-time {
   font-size: 20px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #bbb;
 }
 
 .weather-location-icon {
@@ -78,14 +53,14 @@ body[data-theme="dark"] .weather-extra {
 
 .weather-desc {
   font-size: 32px;
-  color: var(--color-text, #2c3e50);
+  color: #333;
   font-weight: 500;
 }
 
 .weather-temp-current {
   font-size: 96px;
   font-weight: 300;
-  color: var(--color-text, #1a1a1a);
+  color: #1a1a1a;
   line-height: 1;
   margin-bottom: 8px;
 }
@@ -98,11 +73,11 @@ body[data-theme="dark"] .weather-extra {
 
 .weather-hi-lo-item {
   font-size: 26px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #666;
 }
 
 .weather-hi-lo-label {
-  color: var(--color-text-secondary, #8899aa);
+  color: #999;
 }
 
 .weather-extra {
@@ -122,17 +97,17 @@ body[data-theme="dark"] .weather-extra {
 
 .weather-extra-icon {
   font-size: 24px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #999;
 }
 
 .weather-extra-value {
   font-size: 24px;
-  color: var(--color-text, #2c3e50);
+  color: #555;
 }
 
 .weather-extra-label {
   font-size: 20px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #aaa;
 }
 
 // ========== Section Header ==========
@@ -140,7 +115,7 @@ body[data-theme="dark"] .weather-extra {
   padding: 28px 32px 14px;
   font-size: 30px;
   font-weight: 600;
-  color: var(--color-text, #2c3e50);
+  color: #1a1a1a;
 }
 
 // ========== Hourly Forecast ==========
@@ -174,12 +149,12 @@ body[data-theme="dark"] .weather-extra {
 
 .hourly-time {
   font-size: 24px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #999;
 }
 
 .hourly-temp {
   font-size: 28px;
-  color: var(--color-text, #2c3e50);
+  color: #333;
   font-weight: 500;
 }
 
@@ -211,13 +186,13 @@ body[data-theme="dark"] .weather-extra {
 
 .daily-day {
   font-size: 28px;
-  color: var(--color-text, #2c3e50);
+  color: #333;
   font-weight: 500;
 }
 
 .daily-date-sub {
   font-size: 22px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #aaa;
   order: -1;
 }
 
@@ -231,7 +206,7 @@ body[data-theme="dark"] .weather-extra {
 .daily-desc {
   flex: 1;
   font-size: 26px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #666;
   padding: 0 12px;
 }
 
@@ -245,19 +220,19 @@ body[data-theme="dark"] .weather-extra {
 
 .daily-temp-sep {
   font-size: 26px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #ccc;
   font-weight: 400;
 }
 
 .daily-temp-high {
   font-size: 26px;
-  color: var(--temp-high, #c93225);
+  color: #e74c3c;
   font-weight: 500;
 }
 
 .daily-temp-low {
   font-size: 26px;
-  color: var(--temp-low, #1f6fc4);
+  color: #47a5fd;
   font-weight: 500;
 }
 
@@ -270,7 +245,7 @@ body[data-theme="dark"] .weather-extra {
 
 .data-source-text {
   font-size: 22px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #bbb;
 }
 
 // ========== Error state ==========
@@ -286,7 +261,7 @@ body[data-theme="dark"] .weather-extra {
 
 .error-text {
   font-size: 28px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #999;
 }
 
 .retry-btn {
@@ -295,4 +270,35 @@ body[data-theme="dark"] .weather-extra {
   color: #fff;
   border-radius: 40px;
   font-size: 28px;
+}
+
+/* ===== 深色模式（纯附加，不影响白天配色） ===== */
+.is-dark, body[data-theme="dark"] {
+  .current-weather-card,
+  .hourly-card,
+  .daily-item { background: rgba(35, 39, 64, 0.85); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3); }
+  .weather-extra { border-top-color: rgba(255, 255, 255, 0.08); }
+
+  .weather-desc,
+  .weather-temp-current,
+  .weather-extra-value,
+  .section-header,
+  .hourly-temp,
+  .daily-day { color: var(--color-text, #e4e6f0); }
+
+  .weather-location,
+  .weather-hi-lo-item,
+  .weather-hi-lo-label,
+  .weather-extra-icon,
+  .weather-extra-label,
+  .weather-update-time,
+  .hourly-time,
+  .daily-date-sub,
+  .daily-desc,
+  .daily-temp-sep,
+  .data-source-text,
+  .error-text { color: var(--color-text-secondary, #8890b0); }
+
+  .daily-temp-high { color: #ff9292; }
+  .daily-temp-low { color: #7cbfff; }
 }

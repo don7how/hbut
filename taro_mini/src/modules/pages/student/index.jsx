@@ -15,11 +15,11 @@ import "./index.scss";
 const PASS_OPTIONS = ["全部", "及格", "不及格"];
 const SORT_OPTIONS = ["请选择", "成绩从高到低", "成绩从低到高"];
 
-// 分数色（46rpx 粗体 → WCAG 大字标准 ≥3:1）：浅色加深、深色提亮，两套分别对白卡/深卡校准
+// 分数色：浅色沿用原始配色，仅深色分支提亮以适配深卡
 function getScoreColor(score, dark) {
-  if (score == null || Number.isNaN(score)) return dark ? "#98a2b3" : "#7d8899";
-  if (score >= 80) return dark ? "#2ecc8f" : "#0f9d58";
-  if (score >= 60) return dark ? "#f79009" : "#d97706";
+  if (score == null || Number.isNaN(score)) return dark ? "#98a2b3" : "#98a2b3";
+  if (score >= 80) return dark ? "#2ecc8f" : "#12b76a";
+  if (score >= 60) return dark ? "#f79009" : "#f79009";
   return dark ? "#f56b62" : "#f04438";
 }
 

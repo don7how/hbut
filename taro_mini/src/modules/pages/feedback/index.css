@@ -1,13 +1,6 @@
 .feedback-content {
   padding: 16px;
   min-height: 100vh;
-  /* 页面强调蓝：深色下按深底提亮（≥4.5:1），图标经 JSX var() 引用 */
-  --fb-accent: #2563eb;
-}
-
-.is-dark .feedback-content,
-body[data-theme="dark"] .feedback-content {
-  --fb-accent: #82aaff;
 }
 
 .feedback-card {
@@ -30,7 +23,7 @@ body[data-theme="dark"] .feedback-content {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: var(--color-primary-light, #eff6ff);
+  background: #eff6ff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -40,13 +33,13 @@ body[data-theme="dark"] .feedback-content {
 .feedback-contact-title {
   font-size: 26px;
   font-weight: 600;
-  color: var(--color-text, #1a1a1a);
+  color: #1a1a1a;
   margin-bottom: 12px;
 }
 
 .feedback-contact-desc {
   font-size: 22px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #888;
   line-height: 1.6;
   margin-bottom: 24px;
 }
@@ -57,7 +50,7 @@ body[data-theme="dark"] .feedback-content {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  background: var(--color-bg, #f7f8fa);
+  background: #f7f8fa;
   box-sizing: border-box;
 }
 
@@ -65,7 +58,7 @@ body[data-theme="dark"] .feedback-content {
   flex: 1;
   min-width: 0;
   font-size: 22px;
-  color: var(--fb-accent, #2563eb);
+  color: #2563eb;
   font-weight: 500;
   word-break: break-all;
   text-align: left;
@@ -86,3 +79,17 @@ body[data-theme="dark"] .feedback-content {
   font-weight: 500;
   color: #ffffff;
 }
+
+/* ===== 深色模式（纯附加，不影响白天配色） ===== */
+.is-dark .feedback-content,
+body[data-theme="dark"] .feedback-content { --fb-accent: #82aaff; }
+.is-dark .feedback-contact-icon,
+body[data-theme="dark"] .feedback-contact-icon { background: var(--color-primary-light, #1e2d4a); }
+.is-dark .feedback-contact-title,
+body[data-theme="dark"] .feedback-contact-title { color: var(--color-text, #e4e6f0); }
+.is-dark .feedback-contact-desc,
+body[data-theme="dark"] .feedback-contact-desc { color: var(--color-text-secondary, #8890b0); }
+.is-dark .feedback-email-row,
+body[data-theme="dark"] .feedback-email-row { background: var(--color-bg, #1a1d2e); }
+.is-dark .feedback-email-text,
+body[data-theme="dark"] .feedback-email-text { color: #82aaff; }

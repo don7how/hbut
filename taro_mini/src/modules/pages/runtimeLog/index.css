@@ -28,11 +28,6 @@
 	margin-bottom: 12px;
 }
 
-.is-dark .runtime-log-scroll,
-body[data-theme="dark"] .runtime-log-scroll {
-	background: rgba(35, 39, 64, 0.95);
-}
-
 .runtime-log-content {
 	display: flex;
 	flex-direction: column;
@@ -42,33 +37,22 @@ body[data-theme="dark"] .runtime-log-scroll {
 .runtime-log-line {
 	font-size: 12px;
 	line-height: 1.5;
-	color: var(--color-text, #2c3e50);
+	color: #333;
 	font-family: monospace;
 	word-break: break-all;
 }
 
-/* 12px 小字：error/warn 按浅底校准 ≥4.5:1（原 #e64340=4.0、#f5a623=2.0 均不达标） */
 .runtime-log-line--error {
-	color: #d9363e;
+	color: #e64340;
 }
 
 .runtime-log-line--warn {
-	color: #9a5c00;
-}
-
-.is-dark .runtime-log-line--error,
-body[data-theme="dark"] .runtime-log-line--error {
-	color: #ff7875;
-}
-
-.is-dark .runtime-log-line--warn,
-body[data-theme="dark"] .runtime-log-line--warn {
-	color: #ffc53d;
+	color: #f5a623;
 }
 
 .runtime-log-empty {
 	text-align: center;
-	color: var(--color-text-secondary, #8899aa);
+	color: #999;
 	padding: 40px 16px;
 	font-size: 14px;
 }
@@ -98,12 +82,20 @@ body[data-theme="dark"] .runtime-log-line--warn {
 
 .runtime-log-btn--delete {
 	background: var(--color-bg-card, #fff);
-	color: #d9363e;
-	border: 1px solid #d9363e;
+	color: #e64340;
+	border: 1px solid #e64340;
 }
 
+/* ===== 深色模式（纯附加，不影响白天配色） ===== */
+.is-dark .runtime-log-scroll,
+body[data-theme="dark"] .runtime-log-scroll { background: rgba(35, 39, 64, 0.95); }
+.is-dark .runtime-log-line,
+body[data-theme="dark"] .runtime-log-line { color: var(--color-text, #e4e6f0); }
+.is-dark .runtime-log-line--error,
+body[data-theme="dark"] .runtime-log-line--error { color: #ff7875; }
+.is-dark .runtime-log-line--warn,
+body[data-theme="dark"] .runtime-log-line--warn { color: #ffc53d; }
+.is-dark .runtime-log-empty,
+body[data-theme="dark"] .runtime-log-empty { color: var(--color-text-secondary, #8890b0); }
 .is-dark .runtime-log-btn--delete,
-body[data-theme="dark"] .runtime-log-btn--delete {
-	color: #ff7875;
-	border-color: #ff7875;
-}
+body[data-theme="dark"] .runtime-log-btn--delete { color: #ff7875; border-color: #ff7875; }

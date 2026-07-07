@@ -10,7 +10,7 @@
   justify-content: center;
   align-items: center;
   padding: 30px 0;
-  color: var(--color-text-secondary, #8899aa);
+  color: #999;
   font-size: 28px;
 }
 
@@ -19,7 +19,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 16px 10px;
-  border-bottom: 1px solid var(--color-divider, #f0f2f5);
+  border-bottom: 1px solid #f0f0f0;
 }
 
 .practice-item:last-child {
@@ -35,12 +35,12 @@
 .practice-name {
 	font-size: 28px;
 	font-weight: bold;
-	color: var(--color-text, #2c3e50);
+	color: #333;
 }
 
 .practice-zjname {
 	font-size: 22px;
-	color: var(--color-text-secondary, #8899aa);
+	color: #888;
 	margin-top: 4px;
 }
 
@@ -55,6 +55,20 @@
 .practice-weeks,
 .practice-count {
   font-size: 22px;
-  color: var(--color-text-secondary, #8899aa);
+  color: #999;
   line-height: 1.4;
 }
+
+/* ===== 深色模式（纯附加，不影响白天配色） ===== */
+.is-dark .practice-name,
+body[data-theme="dark"] .practice-name { color: var(--color-text, #e4e6f0); }
+.is-dark .practice-empty,
+.is-dark .practice-zjname,
+.is-dark .practice-weeks,
+.is-dark .practice-count,
+body[data-theme="dark"] .practice-empty,
+body[data-theme="dark"] .practice-zjname,
+body[data-theme="dark"] .practice-weeks,
+body[data-theme="dark"] .practice-count { color: var(--color-text-secondary, #8890b0); }
+.is-dark .practice-item,
+body[data-theme="dark"] .practice-item { border-bottom-color: var(--color-divider, #2a2e44); }

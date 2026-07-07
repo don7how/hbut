@@ -83,12 +83,11 @@
   bottom: -34px;
   left: 4px;
   font-size: 22px;
-  color: #d9363e;
+  color: #ff4d4f;
 }
 
 .placeholder {
-  /* 占位符也是功能文本（WCAG 1.4.3 同样要求 ≥4.5:1），#b9c3d0 只有 1.65:1 */
-  color: #5d7091;
+  color: #b9c3d0;
   font-size: 28px;
 }
 

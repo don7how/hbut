@@ -1,6 +1,6 @@
 .container {
     padding: 16rpx;
-    background-color: var(--color-bg, #f5f5f5);
+    background-color: #F5F5F5;
     min-height: 100vh;
 }
 
@@ -11,7 +11,7 @@
 .title {
     font-size: 36rpx;
     font-weight: bold;
-    color: var(--color-text, #2c3e50);
+    color: #333;
 }
 
 /* 搜索栏 */
@@ -29,12 +29,12 @@
     flex: 1;
     height: 48rpx;
     font-size: 28rpx;
-    color: var(--color-text, #2c3e50);
+    color: #333;
 }
 
 .search-icon {
     font-size: 32rpx;
-    color: var(--color-text-secondary, #8899aa);
+    color: #999;
     margin-left: 12rpx;
 }
 
@@ -55,7 +55,7 @@
     background-color: var(--color-bg-card, #fff);
     border-radius: 20rpx;
     font-size: 28rpx;
-    color: var(--color-text-secondary, #8899aa);
+    color: #666;
     box-shadow: 0 2rpx 4rpx rgba(0, 0, 0, 0.1);
     transition: all 0.3s;
 }
@@ -95,7 +95,7 @@
 
 /* 事务卡片 */
 .item-card {
-    border-bottom: 1rpx solid var(--color-divider, #f0f0f0);
+    border-bottom: 1rpx solid #F0F0F0;
     padding: 24rpx;
     transition: background-color 0.2s;
 }
@@ -105,7 +105,7 @@
 }
 
 .item-card:hover {
-    background-color: var(--color-bg, #f5f5f5);
+    background-color: #F5F5F5;
 }
 
 .item-header {
@@ -117,7 +117,20 @@
     text-decoration: underline;
 }
 
+/* ===== 深色模式（纯附加，不影响白天配色） ===== */
+.is-dark .container,
+body[data-theme="dark"] .container { background-color: var(--color-bg, #1a1d2e); }
+.is-dark .title,
+.is-dark .search-input,
+body[data-theme="dark"] .title,
+body[data-theme="dark"] .search-input { color: var(--color-text, #e4e6f0); }
+.is-dark .search-icon,
+.is-dark .category-item,
+body[data-theme="dark"] .search-icon,
+body[data-theme="dark"] .category-item { color: var(--color-text-secondary, #8890b0); }
+.is-dark .item-card,
+body[data-theme="dark"] .item-card { border-bottom-color: var(--color-divider, #2a2e44); }
+.is-dark .item-card:hover,
+body[data-theme="dark"] .item-card:hover { background-color: var(--color-bg-card, #232740); }
 .is-dark .link,
-body[data-theme="dark"] .link {
-    color: #64b5f6;
-}
+body[data-theme="dark"] .link { color: #64b5f6; }

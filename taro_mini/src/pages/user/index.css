@@ -172,5 +172,5 @@ body[data-theme="dark"] .user-logout-btn:active {
   align-items: center;
   justify-content: center;
   font-size: 28rpx;
-  color: var(--color-text-secondary, #8899aa);
+  color: var(--color-text-muted, #b0bec5);
 }

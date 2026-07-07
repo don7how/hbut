@@ -60,8 +60,7 @@
   flex-shrink: 0;
   width: 96px;
   font-size: 26px;
-  /* 信息标签是正文：muted 深浅两版都低于 4.5:1，改用 secondary */
-  color: var(--color-text-secondary, #8899aa);
+  color: var(--color-text-muted, #b0bec5);
 }
 
 .exam-info-value {

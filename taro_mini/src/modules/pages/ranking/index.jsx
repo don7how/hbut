@@ -22,18 +22,17 @@ const SCOPES = [
 	{ key: "college", label: "学院/年级" },
 ];
 
-// 按百分位上色：text 用于 28rpx 粗体数字（小字标准 ≥4.5:1，浅色加深），
-// fill 用于进度条填充（保留高亮度色相，数值文字已提供冗余信息）
+// 按百分位上色：text 用于名次数字，fill 用于进度条。浅色沿用原始配色，仅深色分支提亮
 function rankTone(percent, dark) {
 	if (percent == null)
-		return dark ? { text: "#a9b4c6", fill: "#a9b4c6" } : { text: "#5d6779", fill: "#98a2b3" };
+		return dark ? { text: "#a9b4c6", fill: "#a9b4c6" } : { text: "#98a2b3", fill: "#98a2b3" };
 	if (percent <= 0.1)
-		return dark ? { text: "#f5c064", fill: "#f5c064" } : { text: "#9a6a00", fill: "#f5a623" }; // 前 10% 金
+		return dark ? { text: "#f5c064", fill: "#f5c064" } : { text: "#f5a623", fill: "#f5a623" }; // 前 10% 金
 	if (percent <= 0.3)
-		return dark ? { text: "#57d9a3", fill: "#57d9a3" } : { text: "#0b7a46", fill: "#12b76a" }; // 前 30% 绿
+		return dark ? { text: "#57d9a3", fill: "#57d9a3" } : { text: "#12b76a", fill: "#12b76a" }; // 前 30% 绿
 	if (percent <= 0.6)
-		return dark ? { text: "#7cbfff", fill: "#7cbfff" } : { text: "#1e6fc0", fill: "#47a5fd" }; // 前 60% 蓝
-	return dark ? { text: "#a9b4c6", fill: "#a9b4c6" } : { text: "#5d6779", fill: "#98a2b3" }; // 其余 灰
+		return dark ? { text: "#7cbfff", fill: "#7cbfff" } : { text: "#47a5fd", fill: "#47a5fd" }; // 前 60% 蓝
+	return dark ? { text: "#a9b4c6", fill: "#a9b4c6" } : { text: "#98a2b3", fill: "#98a2b3" }; // 其余 灰
 }
 
 export default function Index() {
