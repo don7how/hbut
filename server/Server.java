@@ -42,10 +42,35 @@ public class Server {
         Map<String, String> cookies = new LinkedHashMap<>();
         String salt = "", execution = "";
         long ts;
+        Proxy proxy = Proxy.NO_PROXY;   // 本会话固定走这个出口节点（init 选定、login 复用）
+        int nodeIdx = -1;
     }
     static final Map<String, Sess> SESSIONS = new ConcurrentHashMap<>();
     static final Map<String, long[]> RATE = new ConcurrentHashMap<>(); // 学号 -> [窗口起点ms, 次数]
     static final int RATE_MAX = 10, RATE_WINDOW_MS = 60 * 60 * 1000; // 每学号每小时最多 10 次
+
+    // ---- 出口节点池 ----
+    // 每个端口是 sing-box/clash 的一个本地 SOCKS 入站，各自绑定一个出口节点（见 exit-nodes.singbox.json）。
+    // 登录握手从这些出口发出，使 auth 侧看到的登录 IP 分散，避免「单 IP 多账号」被当撞库封禁。
+    // 从环境变量读：EXIT_SOCKS_PORTS=10001,10002,10003 ；留空 → 直连（保持原行为，可灰度上线）。
+    static final int[] NODE_PORTS = parsePorts(System.getenv("EXIT_SOCKS_PORTS"));
+    static final java.util.concurrent.atomic.AtomicInteger RR = new java.util.concurrent.atomic.AtomicInteger();
+
+    static int[] parsePorts(String csv) {
+        if (csv == null || csv.trim().isEmpty()) return new int[0];
+        String[] parts = csv.trim().split("\\s*,\\s*");
+        int[] out = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) out[i] = Integer.parseInt(parts[i].trim());
+        return out;
+    }
+
+    /** 轮询选一个出口节点；池为空则直连。init 时定，login 复用同一节点（auth 的验证码/会话 cookie 需同 IP）。 */
+    static Proxy pickNode(Sess s) {
+        if (NODE_PORTS.length == 0) { s.nodeIdx = -1; return Proxy.NO_PROXY; }
+        int idx = Math.floorMod(RR.getAndIncrement(), NODE_PORTS.length);
+        s.nodeIdx = idx;
+        return new Proxy(Proxy.Type.SOCKS, new InetSocketAddress("127.0.0.1", NODE_PORTS[idx]));
+    }
 
     public static void main(String[] args) throws Exception {
         LOGIN_URL = AUTH + "/authserver/login?service=" + enc(SERVICE);
@@ -79,6 +104,7 @@ public class Server {
         try {
             Sess s = new Sess();
             s.ts = System.currentTimeMillis();
+            s.proxy = pickNode(s);   // 本会话固定出口节点：后面 login 复用同一个
             Resp page = req("GET", LOGIN_URL, null, s, null);
             String html = page.text();
             s.salt = find(html,
@@ -183,7 +209,8 @@ public class Server {
     }
 
     static Resp req(String method, String url, String body, Sess s, Map<String, String> extra) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        Proxy proxy = (s != null && s.proxy != null) ? s.proxy : Proxy.NO_PROXY;
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(proxy);
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(15000);
         c.setReadTimeout(15000);

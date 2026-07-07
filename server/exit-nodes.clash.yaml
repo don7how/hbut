@@ -1,0 +1,48 @@
+# 出口节点池 —— mihomo (Clash.Meta) 版，等价于 exit-nodes.singbox.json
+# 每个 listener = 一个本地 SOCKS 端口，用 proxy: 直接绑定到一个出口节点（绕过 rules）。
+# 后端 EXIT_SOCKS_PORTS=10001,10002 轮询这些端口，一次登录固定一个端口 = 固定一个出口 IP。
+#
+# ⚠ 必须用 mihomo / Clash.Meta 内核（现在绝大多数 Clash 客户端都是它）。
+#   经典 Clash（Dreamacro，已归档）没有 listeners.proxy，单实例做不了「一端口一节点」。
+#
+# 启动： mihomo -f exit-nodes.clash.yaml
+
+log-level: warning
+mode: rule
+
+# 你的节点：换成自己的。下面用 vless 举例，字段按你节点的实际协议填
+# （vmess/trojan/ss 等都支持；有 reality/ws/grpc 再补对应字段）。
+proxies:
+  - name: node-1
+    type: vless
+    server: 你的节点1地址
+    port: 443
+    uuid: 节点1-uuid
+    tls: true
+    servername: 节点1-sni
+    network: tcp
+  - name: node-2
+    type: vless
+    server: 你的节点2地址
+    port: 443
+    uuid: 节点2-uuid
+    tls: true
+    servername: 节点2-sni
+    network: tcp
+
+# 关键：每个 SOCKS 监听端口用 proxy: 绑定到一个固定出口节点
+listeners:
+  - name: in-1
+    type: socks
+    listen: 127.0.0.1
+    port: 10001
+    proxy: node-1
+  - name: in-2
+    type: socks
+    listen: 127.0.0.1
+    port: 10002
+    proxy: node-2
+
+# listeners 已直接绑定出口，rules 用不到；留一条兜底
+rules:
+  - MATCH,DIRECT

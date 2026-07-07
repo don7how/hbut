@@ -1,0 +1,44 @@
+{
+  // 出口节点池模板 —— 每个节点 = 一个本地 SOCKS 入站(inbound) 定向到一个远端出口(outbound)。
+  // 后端按 EXIT_SOCKS_PORTS=10001,10002,... 轮询选端口，一次登录固定一个端口=固定一个出口 IP。
+  //
+  // 用法：
+  //   1) 把下面 outbounds 里的占位换成你自己的节点(vless/vmess/trojan/shadowsocks 均可，字段按 sing-box 文档填)。
+  //   2) 有几个节点就配几对 inbound/outbound + route.rule，端口依次 10001、10002…
+  //   3) 启动： sing-box run -c exit-nodes.singbox.json
+  //   4) 后端设环境变量： EXIT_SOCKS_PORTS=10001,10002
+  //
+  // 安全：入站只监听 127.0.0.1、不加认证 —— 只有同机后端能连，外部访问不到，省掉 Java 端 SOCKS 认证。
+  "log": { "level": "warn" },
+
+  "inbounds": [
+    { "type": "socks", "tag": "in-1", "listen": "127.0.0.1", "listen_port": 10001 },
+    { "type": "socks", "tag": "in-2", "listen": "127.0.0.1", "listen_port": 10002 }
+  ],
+
+  "outbounds": [
+    {
+      "type": "vless",
+      "tag": "node-1",
+      "server": "你的节点1地址",
+      "server_port": 443,
+      "uuid": "节点1-uuid",
+      "tls": { "enabled": true, "server_name": "节点1-sni" }
+    },
+    {
+      "type": "vless",
+      "tag": "node-2",
+      "server": "你的节点2地址",
+      "server_port": 443,
+      "uuid": "节点2-uuid",
+      "tls": { "enabled": true, "server_name": "节点2-sni" }
+    }
+  ],
+
+  "route": {
+    "rules": [
+      { "inbound": ["in-1"], "outbound": "node-1" },
+      { "inbound": ["in-2"], "outbound": "node-2" }
+    ]
+  }
+}
