@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="./docs/logo.png" width="150" alt="咪昵早八课序" />
+
 # 咪昵早八课序
 
 **湖北工业大学非官方教务小程序 —— 成绩 / 课表 / 考试，一个应用搞定**
