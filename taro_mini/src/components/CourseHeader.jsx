@@ -5,6 +5,7 @@ import { AtIcon } from "taro-ui";
 import { MaterialCommunityIcons } from "taro-icons";
 import AddCourseModal from "./AddCourseModal";
 import Dropdown from "./Dropdown";
+import { useTheme } from "../utils/theme";
 import "./CourseHeader.css";
 
 // 周次 chip 迷你预览的空占位（7天×5段）
@@ -37,6 +38,11 @@ export default function CourseHeader({
 	const [weekOpen, setWeekOpen] = useState(false);
 	const [showFunctionMenu, setShowFunctionMenu] = useState(false);
 	const [showAddModal, setShowAddModal] = useState(false);
+	const { darkMode } = useTheme();
+	// 无容器：图标/箭头直接在渐变上。浅色按渐变最深处 #47a5fd 验证：
+	// 文字/图标 #22303f = 5.2:1，箭头 #364a5e = 3.5:1；深色 #e4e6f0 / #8890b0 ≥ 4.6:1
+	const inkColor = darkMode ? "#e4e6f0" : "#22303f";
+	const arrowColor = darkMode ? "#8890b0" : "#364a5e";
 
 	const handleSelectWeek = (week) => {
 		setWeekOpen(false);
@@ -66,7 +72,7 @@ export default function CourseHeader({
 					className="ch-icon-btn"
 					onClick={() => setShowFunctionMenu(true)}
 				>
-					<MaterialCommunityIcons name="menu" size={22} color="#47a5fd" />
+					<MaterialCommunityIcons name="menu" size={22} color={inkColor} />
 				</View>
 
 				{/* 学期选择：复用统一底部弹层 */}
@@ -80,7 +86,7 @@ export default function CourseHeader({
 						<Text className="ch-pill-text">
 							{currentSemester ?? "选择学期"}
 						</Text>
-						<AtIcon value="chevron-down" size={14} color="#8899aa" />
+						<AtIcon value="chevron-down" size={14} color={arrowColor} />
 					</View>
 				</Dropdown>
 
@@ -93,7 +99,7 @@ export default function CourseHeader({
 					<AtIcon
 						value="chevron-down"
 						size={14}
-						color="#8899aa"
+						color={arrowColor}
 						className="ch-week-arrow"
 					/>
 				</View>
