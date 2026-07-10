@@ -13,6 +13,8 @@ export const API_BASE = {
 	ipapi :  isH5 ? "/ipapi" : "https://ipapi.co/",
 	bigdata:  isH5 ? "/bigdata" : "https://api.bigdatacloud.net",
 	open_meteo:  isH5 ? "/open_meteo" : "https://api.open-meteo.com/",
+	// 和风天气专属 API Host（天气 + GeoAPI 同一域名，JWT 认证，token 由自建后端签发）
+	qweather: isH5 ? "/qweather" : "https://q75ctwxkku.re.qweatherapi.com",
     server: isH5 ? "server" : "https://spinach.cc.cd/",
 	captcha: isH5 ? "/captcha" : "https://captcha.chaoxing.com/captcha",
 	isbn: isH5 ? "/isbn" : "https://data.isbn.work",

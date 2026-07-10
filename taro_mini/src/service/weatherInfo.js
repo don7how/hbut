@@ -4,33 +4,82 @@ import getArea from "../utils/getArea";
 import getWeather from "../utils/getWeather";
 import runtimeLogger from "../utils/runtimeLogger";
 
-// WMO weather code → Chinese description
-// WMO weather code → [中文描述, Material Design Icon]
-const WMO_CODE_MAP = {
-	0: ["晴天", "weather-sunny"],
-	1: ["大部晴朗", "weather-sunny"],
-	2: ["多云", "weather-partly-cloudy"],
-	3: ["阴天", "weather-cloudy"],
-	45: ["有雾", "weather-fog"],
-	48: ["有雾凇", "weather-fog"],
-	51: ["小毛毛雨", "weather-rainy"],
-	53: ["毛毛雨", "weather-rainy"],
-	55: ["大毛毛雨", "weather-rainy"],
-	61: ["小雨", "weather-rainy"],
-	63: ["中雨", "weather-pouring"],
-	65: ["大雨", "weather-pouring"],
-	71: ["小雪", "weather-snowy"],
-	73: ["中雪", "weather-snowy"],
-	75: ["大雪", "weather-snowy"],
-	80: ["阵雨", "weather-rainy"],
-	81: ["中阵雨", "weather-pouring"],
-	82: ["大阵雨", "weather-pouring"],
-	85: ["小阵雪", "weather-snowy"],
-	86: ["大阵雪", "weather-snowy"],
-	95: ["雷暴", "weather-lightning"],
-	96: ["雷暴伴小冰雹", "weather-lightning-rainy"],
-	99: ["雷暴伴大冰雹", "weather-hail"],
+// 和风天气 icon code → [中文描述(兜底), Material Design Icon]
+// 描述优先用接口返回的 weather_text，此表主要负责图标；未收录的 code 走百位段兜底。
+const QW_CODE_MAP = {
+	100: ["晴", "weather-sunny"],
+	101: ["多云", "weather-partly-cloudy"],
+	102: ["少云", "weather-partly-cloudy"],
+	103: ["晴间多云", "weather-partly-cloudy"],
+	104: ["阴", "weather-cloudy"],
+	150: ["晴", "weather-night"],
+	151: ["多云", "weather-night-partly-cloudy"],
+	152: ["少云", "weather-night-partly-cloudy"],
+	153: ["晴间多云", "weather-night-partly-cloudy"],
+	300: ["阵雨", "weather-rainy"],
+	301: ["强阵雨", "weather-pouring"],
+	302: ["雷阵雨", "weather-lightning-rainy"],
+	303: ["强雷阵雨", "weather-lightning-rainy"],
+	304: ["雷阵雨伴冰雹", "weather-hail"],
+	305: ["小雨", "weather-rainy"],
+	306: ["中雨", "weather-rainy"],
+	307: ["大雨", "weather-pouring"],
+	308: ["极端降雨", "weather-pouring"],
+	309: ["毛毛雨", "weather-rainy"],
+	310: ["暴雨", "weather-pouring"],
+	311: ["大暴雨", "weather-pouring"],
+	312: ["特大暴雨", "weather-pouring"],
+	313: ["冻雨", "weather-snowy-rainy"],
+	314: ["小到中雨", "weather-rainy"],
+	315: ["中到大雨", "weather-pouring"],
+	316: ["大到暴雨", "weather-pouring"],
+	317: ["暴雨到大暴雨", "weather-pouring"],
+	318: ["大暴雨到特大暴雨", "weather-pouring"],
+	350: ["阵雨", "weather-rainy"],
+	351: ["强阵雨", "weather-pouring"],
+	399: ["雨", "weather-rainy"],
+	400: ["小雪", "weather-snowy"],
+	401: ["中雪", "weather-snowy"],
+	402: ["大雪", "weather-snowy-heavy"],
+	403: ["暴雪", "weather-snowy-heavy"],
+	404: ["雨夹雪", "weather-snowy-rainy"],
+	405: ["雨雪天气", "weather-snowy-rainy"],
+	406: ["阵雨夹雪", "weather-snowy-rainy"],
+	407: ["阵雪", "weather-snowy"],
+	408: ["小到中雪", "weather-snowy"],
+	409: ["中到大雪", "weather-snowy-heavy"],
+	410: ["大到暴雪", "weather-snowy-heavy"],
+	456: ["阵雨夹雪", "weather-snowy-rainy"],
+	457: ["阵雪", "weather-snowy"],
+	499: ["雪", "weather-snowy"],
+	500: ["薄雾", "weather-fog"],
+	501: ["雾", "weather-fog"],
+	502: ["霾", "weather-hazy"],
+	503: ["扬沙", "weather-windy"],
+	504: ["浮尘", "weather-windy"],
+	507: ["沙尘暴", "weather-windy"],
+	508: ["强沙尘暴", "weather-windy"],
+	509: ["浓雾", "weather-fog"],
+	510: ["强浓雾", "weather-fog"],
+	511: ["中度霾", "weather-hazy"],
+	512: ["重度霾", "weather-hazy"],
+	513: ["严重霾", "weather-hazy"],
+	514: ["大雾", "weather-fog"],
+	515: ["特强浓雾", "weather-fog"],
+	900: ["热", "weather-sunny-alert"],
+	901: ["冷", "weather-snowy-heavy"],
+	999: ["未知", "weather-cloudy-alert"],
 };
+
+// 未收录 code 按百位段兜底
+function qwFallback(code) {
+	const seg = Math.floor(Number(code) / 100);
+	if (seg === 1) return ["多云", "weather-partly-cloudy"];
+	if (seg === 3) return ["雨", "weather-rainy"];
+	if (seg === 4) return ["雪", "weather-snowy"];
+	if (seg === 5) return ["雾", "weather-fog"];
+	return ["未知", "weather-cloudy-alert"];
+}
 
 class WeatherManager {
 	constructor() {
@@ -81,24 +130,20 @@ class WeatherManager {
 		return Date.now() - this.fetchTime < this.CACHE_TTL;
 	}
 
-	// 根据 WMO code 获取天气描述
+	// 根据和风 icon code 获取天气描述
 	static getWeatherDescription(code) {
-		const entry = WMO_CODE_MAP[code];
-		return entry ? entry[0] : "未知";
+		return (QW_CODE_MAP[code] || qwFallback(code))[0];
 	}
 
-	// 根据 WMO code 获取天气图标
+	// 根据和风 icon code 获取天气图标
 	static getWeatherIcon(code) {
-		const entry = WMO_CODE_MAP[code];
-		return entry ? entry[1] : "weather-cloudy-alert";
+		return (QW_CODE_MAP[code] || qwFallback(code))[1];
 	}
 
-	// 根据 WMO code 获取完整天气信息（描述 + 图标）
+	// 根据和风 icon code 获取完整天气信息（描述 + 图标）
 	static getWeatherInfo(code) {
-		const entry = WMO_CODE_MAP[code];
-		return entry
-			? { description: entry[0], icon: entry[1] }
-			: { description: "未知", icon: "weather-cloudy-alert" };
+		const entry = QW_CODE_MAP[code] || qwFallback(code);
+		return { description: entry[0], icon: entry[1] };
 	}
 
 	// 获取当前所有值
@@ -192,7 +237,7 @@ class WeatherManager {
 			temperature: current.temperature_2m,
 			humidity: current.relative_humidity_2m,
 			weatherCode: current.weather_code,
-			weatherDescription: info.description,
+			weatherDescription: current.weather_text || info.description,
 			weatherIcon: info.icon,
 			cloudCover: current.cloud_cover,
 			windSpeed: current.wind_speed_10m,
@@ -224,7 +269,7 @@ class WeatherManager {
 	get24HourForecast() {
 		if (!this.weatherData?.hourly) return [];
 
-		const { time, temperature_2m, weather_code, precipitation_probability } = this.weatherData.hourly;
+		const { time, temperature_2m, weather_code, weather_text, precipitation_probability } = this.weatherData.hourly;
 		if (!time || !Array.isArray(time) || time.length === 0) return [];
 
 		// 找到 >= 当前时间的第一个索引
@@ -246,7 +291,7 @@ class WeatherManager {
 				time: time[i],
 				temperature: temperature_2m?.[i] ?? null,
 				weatherCode: weather_code?.[i] ?? null,
-				weatherDescription: info.description,
+				weatherDescription: weather_text?.[i] || info.description,
 				weatherIcon: info.icon,
 				precipitationProbability: precipitation_probability?.[i] ?? null,
 			});
@@ -262,7 +307,7 @@ class WeatherManager {
 	getDailyForecast() {
 		if (!this.weatherData?.daily) return [];
 
-		const { time, weather_code, temperature_2m_max, temperature_2m_min } = this.weatherData.daily;
+		const { time, weather_code, weather_text, temperature_2m_max, temperature_2m_min } = this.weatherData.daily;
 		if (!time || !Array.isArray(time) || time.length === 0) return [];
 
 		const forecast = [];
@@ -271,7 +316,7 @@ class WeatherManager {
 			forecast.push({
 				time: time[i],
 				weatherCode: weather_code?.[i] ?? null,
-				weatherDescription: info.description,
+				weatherDescription: weather_text?.[i] || info.description,
 				weatherIcon: info.icon,
 				tempMax: temperature_2m_max?.[i] ?? null,
 				tempMin: temperature_2m_min?.[i] ?? null,

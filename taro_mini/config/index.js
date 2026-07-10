@@ -169,6 +169,12 @@ export default defineConfig(async (merge, { command, mode }) => {
 							});
 						},
 					},
+					"/qweather": {
+						target: "https://q75ctwxkku.re.qweatherapi.com",
+						changeOrigin: true,
+						secure: false,
+						rewrite: (path) => path.replace(/^\/qweather/, ""),
+					},
 					"/open_meteo": {
 						target: "https://api.open-meteo.com/",
 						changeOrigin: true,
