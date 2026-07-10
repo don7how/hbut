@@ -2,6 +2,10 @@ import com.sun.net.httpserver.*;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyFactory;
+import java.security.PrivateKey;
+import java.security.Signature;
+import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.regex.*;
@@ -82,6 +86,7 @@ public class Server {
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/api/cas/init", Server::handleInit);
         server.createContext("/api/cas/login", Server::handleLogin);
+        server.createContext("/api/weather/jwt", Server::handleWeatherJwt);
         server.createContext("/health", ex -> respond(ex, 200, "{\"ok\":true}"));
         // 根路径：供云托管健康检查（默认探测 "/"）。返回 200 即视为存活。
         server.createContext("/", ex -> respond(ex, 200, "{\"ok\":true,\"service\":\"hbut-cas\"}"));
@@ -318,6 +323,54 @@ public class Server {
     }
 
     static String enc(String s) throws Exception { return URLEncoder.encode(s, "UTF-8"); }
+
+    // ---------- 和风天气 JWT 签发 ----------
+    // 私钥(Ed25519, PKCS8 DER 的 base64，即 PEM 去掉头尾行)只存环境变量，签好的 token 全局复用到过期前 5 分钟。
+    // kid/sub 无私密性，给默认值方便部署，也可用环境变量覆盖。
+    static final String QW_KID = envOr("QWEATHER_KID", "T8WJXQ26DB");
+    static final String QW_SUB = envOr("QWEATHER_SUB", "4C88VM6GJH");
+    static volatile String qwToken;
+    static volatile long qwExp;
+
+    static String envOr(String k, String def) {
+        String v = System.getenv(k);
+        return v == null || v.trim().isEmpty() ? def : v.trim();
+    }
+
+    static void handleWeatherJwt(HttpExchange ex) throws IOException {
+        if (cors(ex)) return;
+        String priv = System.getenv("QWEATHER_PRIVATE_KEY");
+        if (priv == null || priv.trim().isEmpty()) {
+            respond(ex, 503, "{\"ok\":false,\"message\":\"未配置 QWEATHER_PRIVATE_KEY\"}");
+            return;
+        }
+        try {
+            long now = System.currentTimeMillis() / 1000;
+            if (qwToken == null || now > qwExp - 300) {
+                synchronized (Server.class) {
+                    if (qwToken == null || now > qwExp - 300) {
+                        long exp = now + 86000; // 和风上限 86400，留余量
+                        String h = b64url("{\"alg\":\"EdDSA\",\"kid\":\"" + QW_KID + "\"}");
+                        String p = b64url("{\"sub\":\"" + QW_SUB + "\",\"iat\":" + (now - 30) + ",\"exp\":" + exp + "}");
+                        PrivateKey key = KeyFactory.getInstance("Ed25519")
+                                .generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(priv.trim())));
+                        Signature sig = Signature.getInstance("Ed25519");
+                        sig.initSign(key);
+                        sig.update((h + "." + p).getBytes(StandardCharsets.UTF_8));
+                        qwToken = h + "." + p + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(sig.sign());
+                        qwExp = exp;
+                    }
+                }
+            }
+            respond(ex, 200, "{\"ok\":true,\"token\":\"" + qwToken + "\",\"exp\":" + qwExp + "}");
+        } catch (Exception e) {
+            respond(ex, 500, "{\"ok\":false,\"message\":\"天气凭证签发失败\"}");
+        }
+    }
+
+    static String b64url(String s) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(s.getBytes(StandardCharsets.UTF_8));
+    }
 
     static String sval(Map<String, Object> m, String k) {
         Object v = m.get(k);
