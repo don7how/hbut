@@ -395,7 +395,8 @@ export default function Weather() {
 			{/* 天气氛围特效层（雨/雪/雾/云/晴晕，随实时天气与时段切换） */}
 			<WeatherFX code={fxCode} period={period} />
 
-			<ScrollView scrollY className="weather-page">
+			{/* enableFlex：webview 模式下让 .weather-page 的 flex 布局显式生效（消 devtools 告警） */}
+			<ScrollView scrollY enableFlex className="weather-page">
 				{/* ===== 英雄区：无容器，直接落在渐变上 ===== */}
 				<View className="wx-hero wx-anim-0">
 					<Text className="wx-hero-location">{locationText || "--"}</Text>
