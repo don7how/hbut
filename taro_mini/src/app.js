@@ -1,5 +1,5 @@
 import Taro, { useLaunch } from "@tarojs/taro";
-import "./app.css";
+import "./app.css"; // 含和风天气图标子集字体（.qi-*，首页 chip 与天气分包共用）
 import "taro-ui/lib/style/index.scss";
 import runtimeLogger from "./utils/runtimeLogger";
 import { ThemeProvider } from "./utils/theme";

@@ -1,0 +1,365 @@
+/* 详情小卡数据微件（容器统一 92×92rpx，全部纯 View） */
+.ma {
+	position: relative;
+	width: 92px;
+	height: 92px;
+	flex-shrink: 0;
+}
+
+/* ===== 体感温度计 ===== */
+.ma-thermo {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.ma-thermo-tube {
+	position: relative;
+	width: 16px;
+	height: 64px;
+	margin-bottom: 14px;
+	border-radius: 999px;
+	background: rgba(120, 130, 150, 0.18);
+	overflow: hidden;
+	display: flex;
+	align-items: flex-end;
+}
+.is-dark .ma-thermo-tube,
+body[data-theme="dark"] .ma-thermo-tube {
+	background: rgba(150, 160, 190, 0.2);
+}
+.ma-thermo-fill {
+	width: 100%;
+	border-radius: 999px;
+	transition: height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ma-thermo-bulb {
+	position: absolute;
+	left: 50%;
+	bottom: 6px;
+	width: 26px;
+	height: 26px;
+	margin-left: -13px;
+	border-radius: 50%;
+}
+.ma-thermo-tick {
+	position: absolute;
+	left: 62px;
+	width: 10px;
+	height: 2px;
+	background: rgba(120, 130, 150, 0.35);
+}
+.is-dark .ma-thermo-tick,
+body[data-theme="dark"] .ma-thermo-tick {
+	background: rgba(150, 160, 190, 0.4);
+}
+.ma-thermo-tick.t1 { top: 22px; }
+.ma-thermo-tick.t2 { top: 44px; }
+
+/* ===== 湿度水滴 ===== */
+.ma-drop {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+.ma-drop-tip {
+	width: 0;
+	height: 0;
+	border-left: 11px solid transparent;
+	border-right: 11px solid transparent;
+	border-bottom: 16px solid rgba(71, 165, 253, 0.35);
+	margin-bottom: -3px;
+}
+.ma-drop-body {
+	position: relative;
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	background: rgba(71, 165, 253, 0.16);
+	overflow: hidden;
+	display: flex;
+	align-items: flex-end;
+}
+.ma-drop-fill {
+	width: 100%;
+	background: rgba(71, 165, 253, 0.75);
+	transition: height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ma-drop-text {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -34%);
+	font-size: 20px;
+	font-weight: 700;
+	color: #ffffff; /* 覆于蓝色液面，深浅模式同 */
+	text-shadow: 0 1px 2px rgba(31, 45, 61, 0.35);
+}
+
+/* ===== 紫外线点弧 ===== */
+.ma-uv-dot {
+	position: absolute;
+	width: 8px;
+	height: 8px;
+	margin: -4px 0 0 -4px;
+	border-radius: 50%;
+	background: rgba(120, 130, 150, 0.25);
+	transition: background 0.3s ease;
+}
+.is-dark .ma-uv-dot,
+body[data-theme="dark"] .ma-uv-dot {
+	background: rgba(150, 160, 190, 0.28);
+}
+.ma-uv-dot.is-cursor {
+	width: 14px;
+	height: 14px;
+	margin: -7px 0 0 -7px;
+	box-shadow: 0 0 0 4px rgba(120, 130, 150, 0.15);
+}
+.ma-uv-center {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+.ma-uv-value {
+	font-size: 26px;
+	font-weight: 700;
+	line-height: 1.1;
+	color: var(--color-text, #2c3e50);
+}
+.ma-uv-sub {
+	font-size: 16px;
+	color: #4a5c6f;
+}
+.is-dark .ma-uv-sub,
+body[data-theme="dark"] .ma-uv-sub {
+	color: var(--color-text-secondary, #8890b0);
+}
+
+/* ===== 太阳轨迹 / 气压表盘共用的上半圆弧 ===== */
+.ma-sun-arc-clip {
+	position: absolute;
+	left: 10px;
+	top: 28px;
+	width: 72px;
+	height: 36px;
+	overflow: hidden;
+}
+.ma-sun-arc,
+.ma-dial-arc {
+	width: 72px;
+	height: 72px;
+	border-radius: 50%;
+	border: 3px solid rgba(120, 130, 150, 0.25);
+	box-sizing: border-box;
+}
+.is-dark .ma-sun-arc,
+.is-dark .ma-dial-arc,
+body[data-theme="dark"] .ma-sun-arc,
+body[data-theme="dark"] .ma-dial-arc {
+	border-color: rgba(150, 160, 190, 0.3);
+}
+.ma-sun-horizon {
+	position: absolute;
+	left: 6px;
+	right: 6px;
+	top: 64px;
+	height: 2px;
+	background: rgba(120, 130, 150, 0.3);
+}
+.is-dark .ma-sun-horizon,
+body[data-theme="dark"] .ma-sun-horizon {
+	background: rgba(150, 160, 190, 0.34);
+}
+.ma-sun-dot {
+	position: absolute;
+	width: 14px;
+	height: 14px;
+	margin: -7px 0 0 -7px;
+	border-radius: 50%;
+	background: #f5a623;
+	box-shadow: 0 0 10px rgba(245, 166, 35, 0.75);
+}
+.ma-sun-dot.is-set {
+	background: rgba(120, 130, 150, 0.55);
+	box-shadow: none;
+}
+/* 地平线下的日出/日落时刻角标（同 wx-tile-sub 用色：浅 5.9:1 / 深 4.6:1 已验证） */
+.ma-sun-foot {
+	position: absolute;
+	top: 70px;
+	font-size: 20px;
+	line-height: 1.2;
+	color: #4a5c6f;
+}
+/* 左右外溢换取字号（20px×2 枚 ≈110px > 容器 92px），缩放后仍在瓦片留白内 */
+.ma-sun-foot.fl {
+	left: -12px;
+}
+.ma-sun-foot.fr {
+	right: -12px;
+}
+.is-dark .ma-sun-foot,
+body[data-theme="dark"] .ma-sun-foot {
+	color: var(--color-text-secondary, #8890b0);
+}
+
+/* ===== 气压表盘 ===== */
+.ma-dial-tick {
+	position: absolute;
+	width: 2px;
+	height: 8px;
+	background: rgba(120, 130, 150, 0.4);
+}
+.is-dark .ma-dial-tick,
+body[data-theme="dark"] .ma-dial-tick {
+	background: rgba(150, 160, 190, 0.45);
+}
+.ma-dial-tick.tk-l { left: 12px; top: 56px; transform: rotate(60deg); }
+.ma-dial-tick.tk-m { left: 45px; top: 24px; }
+.ma-dial-tick.tk-r { right: 12px; top: 56px; transform: rotate(-60deg); }
+.ma-dial-needle {
+	position: absolute;
+	left: 44px;
+	top: 34px;
+	width: 4px;
+	height: 30px;
+	border-radius: 2px;
+	background: #2e7fd6;
+	transform-origin: 50% 100%;
+	transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.is-dark .ma-dial-needle,
+body[data-theme="dark"] .ma-dial-needle {
+	background: #7cbfff;
+}
+.ma-dial-hub {
+	position: absolute;
+	left: 41px;
+	top: 59px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: #2e7fd6;
+}
+.is-dark .ma-dial-hub,
+body[data-theme="dark"] .ma-dial-hub {
+	background: #7cbfff;
+}
+.ma-dial-sub {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 70px;
+	text-align: center;
+	font-size: 16px;
+	color: #4a5c6f;
+}
+.is-dark .ma-dial-sub,
+body[data-theme="dark"] .ma-dial-sub {
+	color: var(--color-text-secondary, #8890b0);
+}
+
+/* ===== 能见度山峦 ===== */
+.ma-mtn {
+	overflow: hidden;
+}
+.ma-mtn-hill {
+	position: absolute;
+	bottom: 16px;
+	width: 0;
+	height: 0;
+	border-style: solid;
+	transition: opacity 0.5s ease;
+}
+.ma-mtn-hill.far {
+	left: 4px;
+	border-width: 0 22px 34px 22px;
+	border-color: transparent transparent #8fb8e8 transparent;
+}
+.ma-mtn-hill.mid {
+	left: 26px;
+	border-width: 0 26px 44px 26px;
+	border-color: transparent transparent #5a95d6 transparent;
+}
+.ma-mtn-hill.near {
+	left: 12px;
+	bottom: 12px;
+	border-width: 0 20px 30px 20px;
+	border-color: transparent transparent #2e7fd6 transparent;
+}
+.is-dark .ma-mtn-hill.far,
+body[data-theme="dark"] .ma-mtn-hill.far {
+	border-bottom-color: #3d5a86;
+}
+.is-dark .ma-mtn-hill.mid,
+body[data-theme="dark"] .ma-mtn-hill.mid {
+	border-bottom-color: #5479ad;
+}
+.is-dark .ma-mtn-hill.near,
+body[data-theme="dark"] .ma-mtn-hill.near {
+	border-bottom-color: #7cbfff;
+}
+
+/* ===== 降水量筒 ===== */
+.ma-cyl {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+}
+.ma-cyl-tube {
+	position: relative;
+	width: 30px;
+	height: 56px;
+	border: 2px solid rgba(120, 130, 150, 0.35);
+	border-radius: 6px 6px 10px 10px;
+	box-sizing: border-box;
+	overflow: hidden;
+	display: flex;
+	align-items: flex-end;
+}
+.is-dark .ma-cyl-tube,
+body[data-theme="dark"] .ma-cyl-tube {
+	border-color: rgba(150, 160, 190, 0.4);
+}
+.ma-cyl-fill {
+	width: 100%;
+	background: rgba(71, 165, 253, 0.75);
+	transition: height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ma-cyl-tick {
+	position: absolute;
+	right: 0;
+	width: 8px;
+	height: 2px;
+	background: rgba(120, 130, 150, 0.35);
+}
+.ma-cyl-tick.t1 { top: 14px; }
+.ma-cyl-tick.t2 { top: 30px; }
+.ma-cyl-text {
+	font-size: 16px;
+	color: #4a5c6f;
+}
+.is-dark .ma-cyl-text,
+body[data-theme="dark"] .ma-cyl-text {
+	color: var(--color-text-secondary, #8890b0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ma-thermo-fill,
+	.ma-drop-fill,
+	.ma-cyl-fill,
+	.ma-dial-needle,
+	.ma-uv-dot,
+	.ma-mtn-hill {
+		transition: none;
+	}
+}

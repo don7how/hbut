@@ -37,6 +37,7 @@ export default defineAppConfig({
     }]
 
   },
+  // 分包页面：新增页面后需确认 dist/weapp/app.json 同步更新
   subPackages: [
   {
     root: "modules",
@@ -50,7 +51,8 @@ export default defineAppConfig({
     "pages/runtimeLog/index",
     "pages/settings/index",
     "pages/feedback/index",
-    "pages/weather/index"]
+    "pages/weather/index",
+    "pages/weather/forecast/index"]
   }
 ]
 

@@ -1,10 +1,13 @@
 // 和风天气数据源（专属 API Host + JWT）。
-// 返回值保持原 Open-Meteo 的形状（current/hourly/daily 同字段名），上层无需感知数据源切换：
-//   weather_code 存和风 icon code（映射表在 weatherInfo.js），weather_text 为接口原生中文描述。
+// 一次刷新并行 6 个接口：实况 / 24小时 / 7天（主体，失败即抛错）+ 分钟级降水 / 生活指数 / 空气质量（辅助，失败置 null 静默降级）。
+// 返回值保持 Open-Meteo 式的 current/hourly/daily 形状（上层零感知），weather_code 存和风 icon code。
 import { API_BASE } from "../config/api";
 import createRequest from "./request";
 import { getQweatherToken } from "./qweatherAuth";
 import runtimeLogger from "./runtimeLogger";
+
+// 生活指数类型：穿衣/运动/感冒/紫外线/舒适度/晾晒（学生高频场景）
+const INDICES_TYPES = "3,1,9,5,8,14";
 
 const num = (v) => {
 	const n = Number(v);
@@ -15,37 +18,102 @@ async function qwGet(path, token) {
 	const res = await createRequest.get(`${API_BASE.qweather}${path}`, {
 		headers: { Authorization: `Bearer ${token}` },
 	});
-	if (res.status !== 200 || !res.data || res.data.code !== "200") {
-		throw new Error(`和风接口异常: http=${res.status} code=${res.data?.code}`);
+	if (res.status !== 200 || !res.data) {
+		throw new Error(`和风接口异常: http=${res.status}`);
 	}
 	return res.data;
 }
 
+/** v7 系接口成功码是字符串 "200"；airquality v1 成功时无 code 字段 */
+function assertV7(data, name) {
+	if (data.code !== "200") throw new Error(`${name} code=${data.code}`);
+	return data;
+}
+
 async function fetchAll(latitude, longitude, token) {
-	// 和风要求 location=经度,纬度，小数最多两位
-	const loc = `${Number(longitude).toFixed(2)},${Number(latitude).toFixed(2)}`;
-	const [nowData, hourlyData, dailyData] = await Promise.all([
+	// 和风 v7 要求 location=经度,纬度，小数最多两位；airquality v1 路径为 /{纬度}/{经度}
+	const lat = Number(latitude).toFixed(2);
+	const lon = Number(longitude).toFixed(2);
+	const loc = `${lon},${lat}`;
+
+	const [nowR, hourlyR, dailyR, minutelyR, indicesR, airR] = await Promise.allSettled([
 		qwGet(`/v7/weather/now?location=${loc}&lang=zh`, token),
 		qwGet(`/v7/weather/24h?location=${loc}&lang=zh`, token),
-		qwGet(`/v7/weather/7d?location=${loc}&lang=zh`, token),
+		qwGet(`/v7/weather/15d?location=${loc}&lang=zh`, token),
+		qwGet(`/v7/minutely/5m?location=${loc}&lang=zh`, token),
+		qwGet(`/v7/indices/1d?type=${INDICES_TYPES}&location=${loc}&lang=zh`, token),
+		qwGet(`/airquality/v1/current/${lat}/${lon}?lang=zh`, token),
 	]);
 
-	const now = nowData.now || {};
-	const hourly = Array.isArray(hourlyData.hourly) ? hourlyData.hourly : [];
-	const daily = Array.isArray(dailyData.daily) ? dailyData.daily : [];
+	// 主体三项必须成功
+	if (nowR.status !== "fulfilled") throw nowR.reason;
+	if (hourlyR.status !== "fulfilled") throw hourlyR.reason;
+	if (dailyR.status !== "fulfilled") throw dailyR.reason;
+	const now = assertV7(nowR.value, "now").now || {};
+	const hourly = assertV7(hourlyR.value, "24h").hourly || [];
+	const daily = assertV7(dailyR.value, "15d").daily || [];
+
+	// 辅助数据：失败置 null
+	let minutely = null;
+	if (minutelyR.status === "fulfilled" && minutelyR.value.code === "200") {
+		const list = minutelyR.value.minutely || [];
+		minutely = {
+			summary: minutelyR.value.summary || "",
+			hasRain: list.some((m) => Number(m.precip) > 0),
+			// 未来 2 小时每 5 分钟降水量(mm)与类型（rain/snow），降水柱状图用
+			bars: list.map((m) => ({ precip: Number(m.precip) || 0, type: m.type || "rain" })),
+		};
+	}
+
+	let indices = null;
+	if (indicesR.status === "fulfilled" && indicesR.value.code === "200") {
+		indices = (indicesR.value.daily || []).map((d) => ({
+			type: d.type,
+			name: d.name,
+			level: d.level,
+			category: d.category,
+			text: d.text,
+		}));
+	}
+
+	let air = null;
+	if (airR.status === "fulfilled" && Array.isArray(airR.value.indexes)) {
+		// 取中国标准 AQI（cn-mee），无则取第一个
+		const idx =
+			airR.value.indexes.find((i) => i.code === "cn-mee") || airR.value.indexes[0];
+		if (idx) {
+			const c = idx.color || {};
+			air = {
+				aqi: idx.aqi ?? null,
+				aqiDisplay: idx.aqiDisplay || String(idx.aqi ?? "--"),
+				level: idx.level ?? null,
+				category: idx.category || "",
+				color:
+					c.red != null ? `rgb(${c.red}, ${c.green}, ${c.blue})` : null,
+				primary: idx.primaryPollutant?.name || null,
+				effect: idx.health?.effect || "",
+				advice: idx.health?.advice?.generalPopulation || "",
+			};
+		}
+	}
 
 	return {
 		current: {
 			time: now.obsTime,
 			temperature_2m: num(now.temp),
+			feels_like: num(now.feelsLike),
 			relative_humidity_2m: num(now.humidity),
 			weather_code: num(now.icon),
 			weather_text: now.text || "",
 			cloud_cover: num(now.cloud),
 			wind_speed_10m: num(now.windSpeed),
 			wind_direction_10m: num(now.wind360),
+			wind_dir_text: now.windDir || "",
+			wind_scale: now.windScale || "",
 			precipitation: num(now.precip),
 			pressure_msl: num(now.pressure),
+			visibility: num(now.vis),
+			dew_point: num(now.dew),
 		},
 		hourly: {
 			time: hourly.map((h) => h.fxTime),
@@ -53,6 +121,7 @@ async function fetchAll(latitude, longitude, token) {
 			weather_code: hourly.map((h) => num(h.icon)),
 			weather_text: hourly.map((h) => h.text || ""),
 			precipitation_probability: hourly.map((h) => num(h.pop)),
+			wind_scale: hourly.map((h) => h.windScale || ""),
 		},
 		daily: {
 			time: daily.map((d) => d.fxDate),
@@ -60,7 +129,15 @@ async function fetchAll(latitude, longitude, token) {
 			weather_text: daily.map((d) => d.textDay || ""),
 			temperature_2m_max: daily.map((d) => num(d.tempMax)),
 			temperature_2m_min: daily.map((d) => num(d.tempMin)),
+			sunrise: daily.map((d) => d.sunrise || ""),
+			sunset: daily.map((d) => d.sunset || ""),
+			uv_index: daily.map((d) => num(d.uvIndex)),
+			wind_scale_day: daily.map((d) => d.windScaleDay || ""),
+			wind_dir_day: daily.map((d) => d.windDirDay || ""),
 		},
+		minutely,
+		indices,
+		air,
 	};
 }
 

@@ -91,7 +91,8 @@ class WeatherManager {
 		this.weatherData = null;
 		this.fetchTime = null;
 		this.cacheKey = "weatherInfo";
-		this.CACHE_TTL = 30 * 60 * 1000; // 30 minutes
+		// 被动场景（首页 chip）的缓存有效期；进天气页/下拉刷新始终强制实时拉取
+		this.CACHE_TTL = 60 * 60 * 1000; // 60 minutes
 	}
 
 	// 持久化到缓存
@@ -235,6 +236,7 @@ class WeatherManager {
 		const info = WeatherManager.getWeatherInfo(current.weather_code);
 		return {
 			temperature: current.temperature_2m,
+			feelsLike: current.feels_like ?? null,
 			humidity: current.relative_humidity_2m,
 			weatherCode: current.weather_code,
 			weatherDescription: current.weather_text || info.description,
@@ -242,10 +244,29 @@ class WeatherManager {
 			cloudCover: current.cloud_cover,
 			windSpeed: current.wind_speed_10m,
 			windDirection: current.wind_direction_10m,
+			windDirText: current.wind_dir_text || "",
+			windScale: current.wind_scale || "",
 			precipitation: current.precipitation,
 			pressure: current.pressure_msl,
+			visibility: current.visibility ?? null,
+			dewPoint: current.dew_point ?? null,
 			time: current.time,
 		};
+	}
+
+	/** 分钟级降水摘要（可能为 null） */
+	getMinutely() {
+		return this.weatherData?.minutely ?? null;
+	}
+
+	/** 生活指数列表（可能为 null） */
+	getIndices() {
+		return this.weatherData?.indices ?? null;
+	}
+
+	/** 空气质量（可能为 null） */
+	getAirQuality() {
+		return this.weatherData?.air ?? null;
 	}
 
 	/** 获取当前温度 */
@@ -269,23 +290,28 @@ class WeatherManager {
 	get24HourForecast() {
 		if (!this.weatherData?.hourly) return [];
 
-		const { time, temperature_2m, weather_code, weather_text, precipitation_probability } = this.weatherData.hourly;
+		const { time, temperature_2m, weather_code, weather_text, precipitation_probability, wind_scale } = this.weatherData.hourly;
 		if (!time || !Array.isArray(time) || time.length === 0) return [];
 
-		// 找到 >= 当前时间的第一个索引
-		const now = new Date();
-		let startIndex = 0;
-		for (let i = 0; i < time.length; i++) {
-			if (new Date(time[i]) >= now) {
-				startIndex = i;
-				break;
-			}
+		// 接口只提供未来整点：列表以「现在」（实况数据）开头，其后为未来时段
+		const forecast = [];
+		const cur = this.weatherData?.current;
+		if (cur && cur.temperature_2m != null) {
+			const info = WeatherManager.getWeatherInfo(cur.weather_code);
+			forecast.push({
+				time: cur.time || new Date().toISOString(),
+				temperature: cur.temperature_2m,
+				weatherCode: cur.weather_code,
+				weatherDescription: cur.weather_text || info.description,
+				weatherIcon: info.icon,
+				precipitationProbability: null,
+				windScale: cur.wind_scale || "",
+			});
 		}
 
-		// 截取最多 24 项
-		const endIndex = Math.min(startIndex + 24, time.length);
-		const forecast = [];
-		for (let i = startIndex; i < endIndex; i++) {
+		const now = Date.now();
+		for (let i = 0; i < time.length && forecast.length < 24; i++) {
+			if (new Date(time[i]).getTime() <= now) continue; // 已过去的整点不显示
 			const info = WeatherManager.getWeatherInfo(weather_code?.[i]);
 			forecast.push({
 				time: time[i],
@@ -294,6 +320,7 @@ class WeatherManager {
 				weatherDescription: weather_text?.[i] || info.description,
 				weatherIcon: info.icon,
 				precipitationProbability: precipitation_probability?.[i] ?? null,
+				windScale: wind_scale?.[i] || "",
 			});
 		}
 
@@ -307,7 +334,7 @@ class WeatherManager {
 	getDailyForecast() {
 		if (!this.weatherData?.daily) return [];
 
-		const { time, weather_code, weather_text, temperature_2m_max, temperature_2m_min } = this.weatherData.daily;
+		const { time, weather_code, weather_text, temperature_2m_max, temperature_2m_min, sunrise, sunset, uv_index, wind_scale_day, wind_dir_day } = this.weatherData.daily;
 		if (!time || !Array.isArray(time) || time.length === 0) return [];
 
 		const forecast = [];
@@ -320,6 +347,11 @@ class WeatherManager {
 				weatherIcon: info.icon,
 				tempMax: temperature_2m_max?.[i] ?? null,
 				tempMin: temperature_2m_min?.[i] ?? null,
+				sunrise: sunrise?.[i] || "",
+				sunset: sunset?.[i] || "",
+				uvIndex: uv_index?.[i] ?? null,
+				windScale: wind_scale_day?.[i] || "",
+				windDir: wind_dir_day?.[i] || "",
 			});
 		}
 

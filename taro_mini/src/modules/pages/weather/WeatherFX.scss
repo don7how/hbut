@@ -1,0 +1,373 @@
+/* 全屏天气氛围特效层：位于内容之下，固定视口，不拦截交互 */
+.wfx {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 0;
+	pointer-events: none;
+	overflow: hidden;
+}
+
+/* ===== 云：feTurbulence 分形噪声 SVG 云体，三段结构 =====
+   track（水平漂移）> cloud（尺寸/景深模糊/镜像）> body（贴图 + 形变呼吸 + 时段调色）
+   调色链均经数值验证：夜云顶 #474b59 vs #e4e6f0 = 6.94:1；黄昏最坏合成 4.52:1 */
+@keyframes wfxCloudMove {
+	from {
+		transform: translateX(-60vw);
+	}
+	to {
+		transform: translateX(120vw);
+	}
+}
+@keyframes wfxCloudBreathe {
+	from {
+		transform: scale(1);
+	}
+	to {
+		transform: scale(1.045);
+	}
+}
+.wfx-cloud-track {
+	position: absolute;
+	left: 0;
+	animation: wfxCloudMove 180s linear infinite;
+}
+.wfx-cloud {
+	position: relative;
+}
+.wfx-cloud.is-flip {
+	transform: scaleX(-1);
+}
+.wfx-cloud-body {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	background-repeat: no-repeat;
+	background-size: 100% 100%;
+	animation-name: wfxCloudBreathe;
+	animation-duration: 24s;
+	animation-timing-function: ease-in-out;
+	animation-iteration-count: infinite;
+	animation-direction: alternate;
+}
+
+/* —— 云体贴图（脚本生成，勿手改；源：scripts 见提交说明）——
+   必须用 base64 形式：WXSS 对裸空格/单引号的 percent-encoded SVG data-URI 支持不稳，
+   浏览器能渲染但小程序端可能整条背景失效（云体消失，正是踩过的坑） */
+.wfx-cloud-body.c-day-a {
+	background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc1MjAnIGhlaWdodD0nMzQwJyB2aWV3Qm94PScwIDAgNTIwIDM0MCc+PGZpbHRlciBpZD0nZicgeD0nLTI1JScgeT0nLTMwJScgd2lkdGg9JzE1MCUnIGhlaWdodD0nMTYwJSc+PGZlVHVyYnVsZW5jZSB0eXBlPSdmcmFjdGFsTm9pc2UnIGJhc2VGcmVxdWVuY3k9JzAuMDA4IDAuMDE0JyBudW1PY3RhdmVzPSc0JyBzZWVkPScxMScgcmVzdWx0PSduJy8+PGZlR2F1c3NpYW5CbHVyIGluPSdTb3VyY2VHcmFwaGljJyBzdGREZXZpYXRpb249JzgnIHJlc3VsdD0nYicvPjxmZURpc3BsYWNlbWVudE1hcCBpbj0nYicgaW4yPSduJyBzY2FsZT0nMTEwJyB4Q2hhbm5lbFNlbGVjdG9yPSdSJyB5Q2hhbm5lbFNlbGVjdG9yPSdHJyByZXN1bHQ9J2QnLz48ZmVHYXVzc2lhbkJsdXIgaW49J2QnIHN0ZERldmlhdGlvbj0nMS41Jy8+PC9maWx0ZXI+PGcgZmlsdGVyPSd1cmwoI2YpJz48ZWxsaXBzZSBjeD0nMjYwJyBjeT0nMjM4JyByeD0nMTY1JyByeT0nMjYnIGZpbGw9JyNhNGJhZDInLz48ZWxsaXBzZSBjeD0nMjU4JyBjeT0nMjIyJyByeD0nMTgwJyByeT0nNDAnIGZpbGw9JyNjNmQ1ZTYnLz48Y2lyY2xlIGN4PScxNTInIGN5PScyMDQnIHI9JzUyJyBmaWxsPScjZWRmM2ZiJy8+PGNpcmNsZSBjeD0nMjQ4JyBjeT0nMTkyJyByPSc3NicgZmlsbD0nI2Y5ZmNmZicvPjxjaXJjbGUgY3g9JzIwNCcgY3k9JzE2Mycgcj0nNTAnIGZpbGw9JyNmZmZmZmYnLz48Y2lyY2xlIGN4PScyOTAnIGN5PScxNTAnIHI9JzYyJyBmaWxsPScjZmZmZmZmJy8+PGNpcmNsZSBjeD0nMzUwJyBjeT0nMTk2JyByPSc1NicgZmlsbD0nI2VkZjNmYicvPjxlbGxpcHNlIGN4PScyOTMnIGN5PScxMzAnIHJ4PSc0Nicgcnk9JzI0JyBmaWxsPScjZmZmZmZmJy8+PC9nPjwvc3ZnPg=="),
+		radial-gradient(10.4% 8.3% at 56.3% 38.2%, rgba(255, 255, 255, 0.6) 55%, rgba(255, 255, 255, 0) 98%),
+		radial-gradient(12.7% 19.4% at 67.3% 57.6%, rgba(237, 243, 251, 0.6) 55%, rgba(237, 243, 251, 0) 98%),
+		radial-gradient(14.1% 21.5% at 55.8% 44.1%, rgba(255, 255, 255, 0.6) 55%, rgba(255, 255, 255, 0) 98%),
+		radial-gradient(11.3% 17.4% at 39.2% 47.9%, rgba(255, 255, 255, 0.6) 55%, rgba(255, 255, 255, 0) 98%),
+		radial-gradient(17.2% 26.4% at 47.7% 56.5%, rgba(249, 252, 255, 0.6) 55%, rgba(249, 252, 255, 0) 98%),
+		radial-gradient(11.8% 18.0% at 29.2% 60.0%, rgba(237, 243, 251, 0.6) 55%, rgba(237, 243, 251, 0) 98%),
+		radial-gradient(40.8% 13.9% at 49.6% 65.3%, rgba(198, 213, 230, 0.6) 55%, rgba(198, 213, 230, 0) 98%),
+		radial-gradient(37.4% 9.0% at 50.0% 70.0%, rgba(164, 186, 210, 0.6) 55%, rgba(164, 186, 210, 0) 98%);
+}
+.wfx-cloud-body.c-day-b {
+	background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc1MjAnIGhlaWdodD0nMzQwJyB2aWV3Qm94PScwIDAgNTIwIDM0MCc+PGZpbHRlciBpZD0nZicgeD0nLTI1JScgeT0nLTMwJScgd2lkdGg9JzE1MCUnIGhlaWdodD0nMTYwJSc+PGZlVHVyYnVsZW5jZSB0eXBlPSdmcmFjdGFsTm9pc2UnIGJhc2VGcmVxdWVuY3k9JzAuMDA5IDAuMDE2JyBudW1PY3RhdmVzPSc0JyBzZWVkPSczNycgcmVzdWx0PSduJy8+PGZlR2F1c3NpYW5CbHVyIGluPSdTb3VyY2VHcmFwaGljJyBzdGREZXZpYXRpb249JzgnIHJlc3VsdD0nYicvPjxmZURpc3BsYWNlbWVudE1hcCBpbj0nYicgaW4yPSduJyBzY2FsZT0nMTA1JyB4Q2hhbm5lbFNlbGVjdG9yPSdSJyB5Q2hhbm5lbFNlbGVjdG9yPSdHJyByZXN1bHQ9J2QnLz48ZmVHYXVzc2lhbkJsdXIgaW49J2QnIHN0ZERldmlhdGlvbj0nMS41Jy8+PC9maWx0ZXI+PGcgZmlsdGVyPSd1cmwoI2YpJz48ZWxsaXBzZSBjeD0nMjYyJyBjeT0nMjM4JyByeD0nMTc1JyByeT0nMjQnIGZpbGw9JyNhNGJhZDInLz48ZWxsaXBzZSBjeD0nMjYwJyBjeT0nMjIyJyByeD0nMTg4JyByeT0nMzYnIGZpbGw9JyNjNmQ1ZTYnLz48Y2lyY2xlIGN4PScxNzgnIGN5PScxNzgnIHI9JzU4JyBmaWxsPScjZmZmZmZmJy8+PGNpcmNsZSBjeD0nMjM2JyBjeT0nMTk2JyByPSc1NicgZmlsbD0nI2Y5ZmNmZicvPjxjaXJjbGUgY3g9JzMzMicgY3k9JzE2OCcgcj0nNjYnIGZpbGw9JyNmZmZmZmYnLz48Y2lyY2xlIGN4PScyOTgnIGN5PScyMDInIHI9JzYwJyBmaWxsPScjZjlmY2ZmJy8+PGNpcmNsZSBjeD0nMTA2JyBjeT0nMjEyJyByPSczOCcgZmlsbD0nI2VkZjNmYicvPjxjaXJjbGUgY3g9JzQwNCcgY3k9JzIwOCcgcj0nNDInIGZpbGw9JyNlZGYzZmInLz48ZWxsaXBzZSBjeD0nMzMyJyBjeT0nMTM4JyByeD0nNDgnIHJ5PScyMicgZmlsbD0nI2ZmZmZmZicvPjwvZz48L3N2Zz4="),
+		radial-gradient(10.9% 7.6% at 63.8% 40.6%, rgba(255, 255, 255, 0.6) 55%, rgba(255, 255, 255, 0) 98%),
+		radial-gradient(9.5% 14.6% at 77.7% 61.2%, rgba(237, 243, 251, 0.6) 55%, rgba(237, 243, 251, 0) 98%),
+		radial-gradient(8.6% 13.2% at 20.4% 62.4%, rgba(237, 243, 251, 0.6) 55%, rgba(237, 243, 251, 0) 98%),
+		radial-gradient(13.6% 20.8% at 57.3% 59.4%, rgba(249, 252, 255, 0.6) 55%, rgba(249, 252, 255, 0) 98%),
+		radial-gradient(15.0% 22.9% at 63.8% 49.4%, rgba(255, 255, 255, 0.6) 55%, rgba(255, 255, 255, 0) 98%),
+		radial-gradient(12.7% 19.4% at 45.4% 57.6%, rgba(249, 252, 255, 0.6) 55%, rgba(249, 252, 255, 0) 98%),
+		radial-gradient(13.2% 20.1% at 34.2% 52.4%, rgba(255, 255, 255, 0.6) 55%, rgba(255, 255, 255, 0) 98%),
+		radial-gradient(42.7% 12.5% at 50.0% 65.3%, rgba(198, 213, 230, 0.6) 55%, rgba(198, 213, 230, 0) 98%),
+		radial-gradient(39.7% 8.3% at 50.4% 70.0%, rgba(164, 186, 210, 0.6) 55%, rgba(164, 186, 210, 0) 98%);
+}
+.wfx-cloud-body.c-storm-a {
+	background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc1MjAnIGhlaWdodD0nMzQwJyB2aWV3Qm94PScwIDAgNTIwIDM0MCc+PGZpbHRlciBpZD0nZicgeD0nLTI1JScgeT0nLTMwJScgd2lkdGg9JzE1MCUnIGhlaWdodD0nMTYwJSc+PGZlVHVyYnVsZW5jZSB0eXBlPSdmcmFjdGFsTm9pc2UnIGJhc2VGcmVxdWVuY3k9JzAuMDExIDAuMDE3JyBudW1PY3RhdmVzPSc0JyBzZWVkPSc1MycgcmVzdWx0PSduJy8+PGZlR2F1c3NpYW5CbHVyIGluPSdTb3VyY2VHcmFwaGljJyBzdGREZXZpYXRpb249JzgnIHJlc3VsdD0nYicvPjxmZURpc3BsYWNlbWVudE1hcCBpbj0nYicgaW4yPSduJyBzY2FsZT0nMTI0JyB4Q2hhbm5lbFNlbGVjdG9yPSdSJyB5Q2hhbm5lbFNlbGVjdG9yPSdHJyByZXN1bHQ9J2QnLz48ZmVHYXVzc2lhbkJsdXIgaW49J2QnIHN0ZERldmlhdGlvbj0nMS41Jy8+PC9maWx0ZXI+PGcgZmlsdGVyPSd1cmwoI2YpJz48ZWxsaXBzZSBjeD0nMjYwJyBjeT0nMjM4JyByeD0nMTY1JyByeT0nMjYnIGZpbGw9JyM1YTZkODYnLz48ZWxsaXBzZSBjeD0nMjU4JyBjeT0nMjIyJyByeD0nMTgwJyByeT0nNDAnIGZpbGw9JyM3YzhmYTUnLz48Y2lyY2xlIGN4PScxNTInIGN5PScyMDQnIHI9JzUyJyBmaWxsPScjOWZhZmMxJy8+PGNpcmNsZSBjeD0nMjQ4JyBjeT0nMTkyJyByPSc3NicgZmlsbD0nI2I5YzVkMycvPjxjaXJjbGUgY3g9JzIwNCcgY3k9JzE2Mycgcj0nNTAnIGZpbGw9JyNkOGRmZTgnLz48Y2lyY2xlIGN4PScyOTAnIGN5PScxNTAnIHI9JzYyJyBmaWxsPScjZDhkZmU4Jy8+PGNpcmNsZSBjeD0nMzUwJyBjeT0nMTk2JyByPSc1NicgZmlsbD0nIzlmYWZjMScvPjxlbGxpcHNlIGN4PScyOTMnIGN5PScxMzAnIHJ4PSc0Nicgcnk9JzI0JyBmaWxsPScjZTllZGYzJy8+PC9nPjwvc3ZnPg=="),
+		radial-gradient(10.4% 8.3% at 56.3% 38.2%, rgba(233, 237, 243, 0.6) 55%, rgba(233, 237, 243, 0) 98%),
+		radial-gradient(12.7% 19.4% at 67.3% 57.6%, rgba(159, 175, 193, 0.6) 55%, rgba(159, 175, 193, 0) 98%),
+		radial-gradient(14.1% 21.5% at 55.8% 44.1%, rgba(216, 223, 232, 0.6) 55%, rgba(216, 223, 232, 0) 98%),
+		radial-gradient(11.3% 17.4% at 39.2% 47.9%, rgba(216, 223, 232, 0.6) 55%, rgba(216, 223, 232, 0) 98%),
+		radial-gradient(17.2% 26.4% at 47.7% 56.5%, rgba(185, 197, 211, 0.6) 55%, rgba(185, 197, 211, 0) 98%),
+		radial-gradient(11.8% 18.0% at 29.2% 60.0%, rgba(159, 175, 193, 0.6) 55%, rgba(159, 175, 193, 0) 98%),
+		radial-gradient(40.8% 13.9% at 49.6% 65.3%, rgba(124, 143, 165, 0.6) 55%, rgba(124, 143, 165, 0) 98%),
+		radial-gradient(37.4% 9.0% at 50.0% 70.0%, rgba(90, 109, 134, 0.6) 55%, rgba(90, 109, 134, 0) 98%);
+}
+.wfx-cloud-body.c-storm-b {
+	background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc1MjAnIGhlaWdodD0nMzQwJyB2aWV3Qm94PScwIDAgNTIwIDM0MCc+PGZpbHRlciBpZD0nZicgeD0nLTI1JScgeT0nLTMwJScgd2lkdGg9JzE1MCUnIGhlaWdodD0nMTYwJSc+PGZlVHVyYnVsZW5jZSB0eXBlPSdmcmFjdGFsTm9pc2UnIGJhc2VGcmVxdWVuY3k9JzAuMDExIDAuMDE3JyBudW1PY3RhdmVzPSc0JyBzZWVkPSc3MScgcmVzdWx0PSduJy8+PGZlR2F1c3NpYW5CbHVyIGluPSdTb3VyY2VHcmFwaGljJyBzdGREZXZpYXRpb249JzgnIHJlc3VsdD0nYicvPjxmZURpc3BsYWNlbWVudE1hcCBpbj0nYicgaW4yPSduJyBzY2FsZT0nMTE4JyB4Q2hhbm5lbFNlbGVjdG9yPSdSJyB5Q2hhbm5lbFNlbGVjdG9yPSdHJyByZXN1bHQ9J2QnLz48ZmVHYXVzc2lhbkJsdXIgaW49J2QnIHN0ZERldmlhdGlvbj0nMS41Jy8+PC9maWx0ZXI+PGcgZmlsdGVyPSd1cmwoI2YpJz48ZWxsaXBzZSBjeD0nMjYyJyBjeT0nMjM4JyByeD0nMTc1JyByeT0nMjQnIGZpbGw9JyM1YTZkODYnLz48ZWxsaXBzZSBjeD0nMjYwJyBjeT0nMjIyJyByeD0nMTg4JyByeT0nMzYnIGZpbGw9JyM3YzhmYTUnLz48Y2lyY2xlIGN4PScxNzgnIGN5PScxNzgnIHI9JzU4JyBmaWxsPScjZDhkZmU4Jy8+PGNpcmNsZSBjeD0nMjM2JyBjeT0nMTk2JyByPSc1NicgZmlsbD0nI2I5YzVkMycvPjxjaXJjbGUgY3g9JzMzMicgY3k9JzE2OCcgcj0nNjYnIGZpbGw9JyNkOGRmZTgnLz48Y2lyY2xlIGN4PScyOTgnIGN5PScyMDInIHI9JzYwJyBmaWxsPScjYjljNWQzJy8+PGNpcmNsZSBjeD0nMTA2JyBjeT0nMjEyJyByPSczOCcgZmlsbD0nIzlmYWZjMScvPjxjaXJjbGUgY3g9JzQwNCcgY3k9JzIwOCcgcj0nNDInIGZpbGw9JyM5ZmFmYzEnLz48ZWxsaXBzZSBjeD0nMzMyJyBjeT0nMTM4JyByeD0nNDgnIHJ5PScyMicgZmlsbD0nI2U5ZWRmMycvPjwvZz48L3N2Zz4="),
+		radial-gradient(10.9% 7.6% at 63.8% 40.6%, rgba(233, 237, 243, 0.6) 55%, rgba(233, 237, 243, 0) 98%),
+		radial-gradient(9.5% 14.6% at 77.7% 61.2%, rgba(159, 175, 193, 0.6) 55%, rgba(159, 175, 193, 0) 98%),
+		radial-gradient(8.6% 13.2% at 20.4% 62.4%, rgba(159, 175, 193, 0.6) 55%, rgba(159, 175, 193, 0) 98%),
+		radial-gradient(13.6% 20.8% at 57.3% 59.4%, rgba(185, 197, 211, 0.6) 55%, rgba(185, 197, 211, 0) 98%),
+		radial-gradient(15.0% 22.9% at 63.8% 49.4%, rgba(216, 223, 232, 0.6) 55%, rgba(216, 223, 232, 0) 98%),
+		radial-gradient(12.7% 19.4% at 45.4% 57.6%, rgba(185, 197, 211, 0.6) 55%, rgba(185, 197, 211, 0) 98%),
+		radial-gradient(13.2% 20.1% at 34.2% 52.4%, rgba(216, 223, 232, 0.6) 55%, rgba(216, 223, 232, 0) 98%),
+		radial-gradient(42.7% 12.5% at 50.0% 65.3%, rgba(124, 143, 165, 0.6) 55%, rgba(124, 143, 165, 0) 98%),
+		radial-gradient(39.7% 8.3% at 50.4% 70.0%, rgba(90, 109, 134, 0.6) 55%, rgba(90, 109, 134, 0) 98%);
+}
+.wfx-cloud-body.c-pale-a {
+	background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc1MjAnIGhlaWdodD0nMzQwJyB2aWV3Qm94PScwIDAgNTIwIDM0MCc+PGZpbHRlciBpZD0nZicgeD0nLTI1JScgeT0nLTMwJScgd2lkdGg9JzE1MCUnIGhlaWdodD0nMTYwJSc+PGZlVHVyYnVsZW5jZSB0eXBlPSdmcmFjdGFsTm9pc2UnIGJhc2VGcmVxdWVuY3k9JzAuMDA4IDAuMDE0JyBudW1PY3RhdmVzPSc0JyBzZWVkPScxOScgcmVzdWx0PSduJy8+PGZlR2F1c3NpYW5CbHVyIGluPSdTb3VyY2VHcmFwaGljJyBzdGREZXZpYXRpb249JzgnIHJlc3VsdD0nYicvPjxmZURpc3BsYWNlbWVudE1hcCBpbj0nYicgaW4yPSduJyBzY2FsZT0nMTEwJyB4Q2hhbm5lbFNlbGVjdG9yPSdSJyB5Q2hhbm5lbFNlbGVjdG9yPSdHJyByZXN1bHQ9J2QnLz48ZmVHYXVzc2lhbkJsdXIgaW49J2QnIHN0ZERldmlhdGlvbj0nMS41Jy8+PC9maWx0ZXI+PGcgZmlsdGVyPSd1cmwoI2YpJz48ZWxsaXBzZSBjeD0nMjYwJyBjeT0nMjM4JyByeD0nMTY1JyByeT0nMjYnIGZpbGw9JyM4YmEwYjYnLz48ZWxsaXBzZSBjeD0nMjU4JyBjeT0nMjIyJyByeD0nMTgwJyByeT0nNDAnIGZpbGw9JyNhN2I4YzknLz48Y2lyY2xlIGN4PScxNTInIGN5PScyMDQnIHI9JzUyJyBmaWxsPScjZDJkY2U3Jy8+PGNpcmNsZSBjeD0nMjQ4JyBjeT0nMTkyJyByPSc3NicgZmlsbD0nI2U0ZWJmMicvPjxjaXJjbGUgY3g9JzIwNCcgY3k9JzE2Mycgcj0nNTAnIGZpbGw9JyNmMmY2ZmEnLz48Y2lyY2xlIGN4PScyOTAnIGN5PScxNTAnIHI9JzYyJyBmaWxsPScjZjJmNmZhJy8+PGNpcmNsZSBjeD0nMzUwJyBjeT0nMTk2JyByPSc1NicgZmlsbD0nI2QyZGNlNycvPjxlbGxpcHNlIGN4PScyOTMnIGN5PScxMzAnIHJ4PSc0Nicgcnk9JzI0JyBmaWxsPScjZmZmZmZmJy8+PC9nPjwvc3ZnPg=="),
+		radial-gradient(10.4% 8.3% at 56.3% 38.2%, rgba(255, 255, 255, 0.6) 55%, rgba(255, 255, 255, 0) 98%),
+		radial-gradient(12.7% 19.4% at 67.3% 57.6%, rgba(210, 220, 231, 0.6) 55%, rgba(210, 220, 231, 0) 98%),
+		radial-gradient(14.1% 21.5% at 55.8% 44.1%, rgba(242, 246, 250, 0.6) 55%, rgba(242, 246, 250, 0) 98%),
+		radial-gradient(11.3% 17.4% at 39.2% 47.9%, rgba(242, 246, 250, 0.6) 55%, rgba(242, 246, 250, 0) 98%),
+		radial-gradient(17.2% 26.4% at 47.7% 56.5%, rgba(228, 235, 242, 0.6) 55%, rgba(228, 235, 242, 0) 98%),
+		radial-gradient(11.8% 18.0% at 29.2% 60.0%, rgba(210, 220, 231, 0.6) 55%, rgba(210, 220, 231, 0) 98%),
+		radial-gradient(40.8% 13.9% at 49.6% 65.3%, rgba(167, 184, 201, 0.6) 55%, rgba(167, 184, 201, 0) 98%),
+		radial-gradient(37.4% 9.0% at 50.0% 70.0%, rgba(139, 160, 182, 0.6) 55%, rgba(139, 160, 182, 0) 98%);
+}
+.wfx-cloud-body.c-pale-b {
+	background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc1MjAnIGhlaWdodD0nMzQwJyB2aWV3Qm94PScwIDAgNTIwIDM0MCc+PGZpbHRlciBpZD0nZicgeD0nLTI1JScgeT0nLTMwJScgd2lkdGg9JzE1MCUnIGhlaWdodD0nMTYwJSc+PGZlVHVyYnVsZW5jZSB0eXBlPSdmcmFjdGFsTm9pc2UnIGJhc2VGcmVxdWVuY3k9JzAuMDA5IDAuMDE2JyBudW1PY3RhdmVzPSc0JyBzZWVkPSc0MycgcmVzdWx0PSduJy8+PGZlR2F1c3NpYW5CbHVyIGluPSdTb3VyY2VHcmFwaGljJyBzdGREZXZpYXRpb249JzgnIHJlc3VsdD0nYicvPjxmZURpc3BsYWNlbWVudE1hcCBpbj0nYicgaW4yPSduJyBzY2FsZT0nMTA1JyB4Q2hhbm5lbFNlbGVjdG9yPSdSJyB5Q2hhbm5lbFNlbGVjdG9yPSdHJyByZXN1bHQ9J2QnLz48ZmVHYXVzc2lhbkJsdXIgaW49J2QnIHN0ZERldmlhdGlvbj0nMS41Jy8+PC9maWx0ZXI+PGcgZmlsdGVyPSd1cmwoI2YpJz48ZWxsaXBzZSBjeD0nMjYyJyBjeT0nMjM4JyByeD0nMTc1JyByeT0nMjQnIGZpbGw9JyM4YmEwYjYnLz48ZWxsaXBzZSBjeD0nMjYwJyBjeT0nMjIyJyByeD0nMTg4JyByeT0nMzYnIGZpbGw9JyNhN2I4YzknLz48Y2lyY2xlIGN4PScxNzgnIGN5PScxNzgnIHI9JzU4JyBmaWxsPScjZjJmNmZhJy8+PGNpcmNsZSBjeD0nMjM2JyBjeT0nMTk2JyByPSc1NicgZmlsbD0nI2U0ZWJmMicvPjxjaXJjbGUgY3g9JzMzMicgY3k9JzE2OCcgcj0nNjYnIGZpbGw9JyNmMmY2ZmEnLz48Y2lyY2xlIGN4PScyOTgnIGN5PScyMDInIHI9JzYwJyBmaWxsPScjZTRlYmYyJy8+PGNpcmNsZSBjeD0nMTA2JyBjeT0nMjEyJyByPSczOCcgZmlsbD0nI2QyZGNlNycvPjxjaXJjbGUgY3g9JzQwNCcgY3k9JzIwOCcgcj0nNDInIGZpbGw9JyNkMmRjZTcnLz48ZWxsaXBzZSBjeD0nMzMyJyBjeT0nMTM4JyByeD0nNDgnIHJ5PScyMicgZmlsbD0nI2ZmZmZmZicvPjwvZz48L3N2Zz4="),
+		radial-gradient(10.9% 7.6% at 63.8% 40.6%, rgba(255, 255, 255, 0.6) 55%, rgba(255, 255, 255, 0) 98%),
+		radial-gradient(9.5% 14.6% at 77.7% 61.2%, rgba(210, 220, 231, 0.6) 55%, rgba(210, 220, 231, 0) 98%),
+		radial-gradient(8.6% 13.2% at 20.4% 62.4%, rgba(210, 220, 231, 0.6) 55%, rgba(210, 220, 231, 0) 98%),
+		radial-gradient(13.6% 20.8% at 57.3% 59.4%, rgba(228, 235, 242, 0.6) 55%, rgba(228, 235, 242, 0) 98%),
+		radial-gradient(15.0% 22.9% at 63.8% 49.4%, rgba(242, 246, 250, 0.6) 55%, rgba(242, 246, 250, 0) 98%),
+		radial-gradient(12.7% 19.4% at 45.4% 57.6%, rgba(228, 235, 242, 0.6) 55%, rgba(228, 235, 242, 0) 98%),
+		radial-gradient(13.2% 20.1% at 34.2% 52.4%, rgba(242, 246, 250, 0.6) 55%, rgba(242, 246, 250, 0) 98%),
+		radial-gradient(42.7% 12.5% at 50.0% 65.3%, rgba(167, 184, 201, 0.6) 55%, rgba(167, 184, 201, 0) 98%),
+		radial-gradient(39.7% 8.3% at 50.4% 70.0%, rgba(139, 160, 182, 0.6) 55%, rgba(139, 160, 182, 0) 98%);
+}
+
+/* —— 时段调色（body 上做 filter，避免与 cloud 的景深 blur 冲突） —— */
+/* 白天：云形投影（跟随贴图透明轮廓），在亮天上制造边缘分离与体积感 */
+.wfx.tone-day .wfx-cloud-body {
+	filter: drop-shadow(0 10rpx 22rpx rgba(58, 82, 108, 0.3));
+}
+/* 深色容器下的白天(暴雨压暗/手动深色)：压暗滤镜 + 投影合并，防止上一条把 is-dark 调色顶掉 */
+.is-dark .wfx.tone-day .wfx-cloud-body,
+body[data-theme="dark"] .wfx.tone-day .wfx-cloud-body {
+	filter: brightness(0.3) sepia(0.45) hue-rotate(188deg) saturate(1.5) brightness(0.9)
+		drop-shadow(0 10rpx 22rpx rgba(0, 0, 0, 0.35));
+}
+/* 夜间/手动深色：深蓝灰云 */
+.is-dark .wfx-cloud-body,
+body[data-theme="dark"] .wfx-cloud-body {
+	filter: brightness(0.3) sepia(0.45) hue-rotate(188deg) saturate(1.5) brightness(0.9);
+}
+/* 晨昏：暗暖逆光云（日落时云背对太阳呈暗紫褐色）；body 二次降透明度保住 hero 文字对比 */
+.wfx.tone-dusk .wfx-cloud-body,
+.wfx.tone-dawn .wfx-cloud-body {
+	filter: sepia(0.55) hue-rotate(-12deg) saturate(1.3) brightness(0.48);
+	opacity: 0.75;
+}
+
+/* ===== 云幕：阴天/雨天顶部整片压暗 ===== */
+.wfx-deck {
+	position: absolute;
+	top: -6%;
+	left: -10%;
+	right: -10%;
+	height: 42%;
+}
+.wfx-deck.is-storm {
+	background: linear-gradient(to bottom, rgba(93, 109, 131, 0.5), rgba(93, 109, 131, 0));
+}
+.wfx-deck.is-pale {
+	background: linear-gradient(to bottom, rgba(176, 190, 205, 0.42), rgba(176, 190, 205, 0));
+}
+.is-dark .wfx-deck.is-storm,
+body[data-theme="dark"] .wfx-deck.is-storm {
+	background: linear-gradient(to bottom, rgba(10, 14, 24, 0.55), rgba(10, 14, 24, 0));
+}
+.is-dark .wfx-deck.is-pale,
+body[data-theme="dark"] .wfx-deck.is-pale {
+	background: linear-gradient(to bottom, rgba(16, 21, 36, 0.5), rgba(16, 21, 36, 0));
+}
+.wfx.tone-dusk .wfx-deck,
+.wfx.tone-dawn .wfx-deck {
+	background: linear-gradient(to bottom, rgba(74, 56, 66, 0.45), rgba(74, 56, 66, 0));
+}
+
+/* ===== 雨：倾角与位移几何一致（10° ≈ atan(22vh/124vh)），雨丝亮头淡尾 ===== */
+@keyframes wfxRain {
+	from {
+		transform: translate3d(11vh, -12vh, 0) rotate(10deg);
+	}
+	to {
+		transform: translate3d(-11vh, 112vh, 0) rotate(10deg);
+	}
+}
+.wfx-k-rain .wfx-p {
+	position: absolute;
+	top: 0;
+	width: 3px;
+	border-radius: 2px;
+	background: linear-gradient(to bottom, rgba(215, 232, 255, 0), rgba(215, 232, 255, 0.4) 45%, rgba(224, 238, 255, 0.9));
+	animation: wfxRain 1.1s linear infinite;
+}
+.is-dark .wfx-k-rain .wfx-p,
+body[data-theme="dark"] .wfx-k-rain .wfx-p {
+	background: linear-gradient(to bottom, rgba(124, 191, 255, 0), rgba(124, 191, 255, 0.6));
+}
+
+/* ===== 雪 ===== */
+@keyframes wfxSnow {
+	0% {
+		transform: translate3d(0, -6vh, 0);
+	}
+	50% {
+		transform: translate3d(24px, 50vh, 0);
+	}
+	100% {
+		transform: translate3d(-12px, 108vh, 0);
+	}
+}
+.wfx-k-snow .wfx-p {
+	position: absolute;
+	top: 0;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.92);
+	box-shadow: 0 0 6px rgba(255, 255, 255, 0.55);
+	animation: wfxSnow 5.5s linear infinite;
+}
+
+/* ===== 雾 / 霾 ===== */
+@keyframes wfxDrift {
+	from {
+		transform: translate3d(-30%, 0, 0);
+	}
+	to {
+		transform: translate3d(110%, 0, 0);
+	}
+}
+.wfx-k-fog .wfx-p {
+	position: absolute;
+	left: -40%;
+	width: 88%;
+	height: 140px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.32);
+	filter: blur(28px);
+	animation: wfxDrift 18s linear infinite;
+}
+.is-dark .wfx-k-fog .wfx-p,
+body[data-theme="dark"] .wfx-k-fog .wfx-p {
+	background: rgba(150, 160, 190, 0.16);
+}
+/* 霾/沙尘：雾带转土黄（真实霾天是暖黄灰调悬浮颗粒，不是蓝灰水汽） */
+.wfx.is-haze .wfx-p {
+	background: rgba(203, 178, 123, 0.34);
+}
+.is-dark .wfx.is-haze .wfx-p,
+body[data-theme="dark"] .wfx.is-haze .wfx-p {
+	background: rgba(164, 146, 104, 0.18);
+}
+
+/* ===== 晴：顶部光晕呼吸；晨昏转暖 ===== */
+@keyframes wfxBreath {
+	0%,
+	100% {
+		transform: scale(1);
+		opacity: 0.85;
+	}
+	50% {
+		transform: scale(1.08);
+		opacity: 1;
+	}
+}
+.wfx-k-sun .wfx-glow {
+	position: absolute;
+	top: -180px;
+	right: -140px;
+	width: 520px;
+	height: 520px;
+	border-radius: 50%;
+	background: radial-gradient(circle, rgba(255, 226, 150, 0.5) 0%, rgba(255, 226, 150, 0) 62%);
+	animation: wfxBreath 6s ease-in-out infinite;
+}
+.is-dark .wfx-k-sun .wfx-glow,
+body[data-theme="dark"] .wfx-k-sun .wfx-glow {
+	background: radial-gradient(circle, rgba(200, 214, 245, 0.16) 0%, rgba(200, 214, 245, 0) 62%);
+}
+.wfx.tone-dusk.wfx-k-sun .wfx-glow {
+	background: radial-gradient(circle, rgba(255, 166, 98, 0.5) 0%, rgba(255, 166, 98, 0) 62%);
+}
+.wfx.tone-dawn.wfx-k-sun .wfx-glow {
+	background: radial-gradient(circle, rgba(255, 190, 150, 0.42) 0%, rgba(255, 190, 150, 0) 62%);
+}
+
+/* ===== 雷电（302/303/304）v2 ==================================================
+   按真实闪电物理：一次放电含 3 次回击（急闪衰减、全程 <0.5s），闪时整片天幕被照亮，
+   通道熄灭后天幕余辉略长；闪电束为分叉主通道（辉光/中层/白芯三层描边）。
+   两组闪电互质周期 7.3s/11.1s + 左右两个位置，组合约 81s 才重复，消除规律感 */
+@keyframes wfxFlash1 {
+	0%, 51.8% { opacity: 0; }
+	52.1% { opacity: 0.55; }
+	52.5% { opacity: 0.1; }
+	52.9% { opacity: 0.65; }
+	53.3% { opacity: 0.15; }
+	53.8% { opacity: 0.4; }
+	55.2% { opacity: 0.08; }
+	57%, 100% { opacity: 0; }
+}
+@keyframes wfxFlash2 {
+	0%, 73.4% { opacity: 0; }
+	73.7% { opacity: 0.5; }
+	74.1% { opacity: 0.08; }
+	74.5% { opacity: 0.58; }
+	75% { opacity: 0.12; }
+	75.6% { opacity: 0.3; }
+	77.2%, 100% { opacity: 0; }
+}
+.wfx-flash {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	opacity: 0;
+}
+.wfx-flash.f1 {
+	background: radial-gradient(ellipse 150% 70% at 26% 0%, rgba(226, 236, 255, 0.95) 0%, rgba(217, 230, 255, 0.28) 45%, rgba(217, 230, 255, 0) 72%);
+	animation: wfxFlash1 7.3s linear infinite;
+}
+.wfx-flash.f2 {
+	background: radial-gradient(ellipse 150% 70% at 74% 0%, rgba(226, 236, 255, 0.9) 0%, rgba(217, 230, 255, 0.24) 45%, rgba(217, 230, 255, 0) 72%);
+	animation: wfxFlash2 11.1s linear infinite;
+}
+@keyframes wfxBolt1 {
+	0%, 51.9% { opacity: 0; }
+	52.1% { opacity: 1; }
+	52.5% { opacity: 0.15; }
+	52.9% { opacity: 0.95; }
+	53.3% { opacity: 0.2; }
+	53.8% { opacity: 0.6; }
+	54.9%, 100% { opacity: 0; }
+}
+@keyframes wfxBolt2 {
+	0%, 73.5% { opacity: 0; }
+	73.7% { opacity: 1; }
+	74.1% { opacity: 0.12; }
+	74.5% { opacity: 0.9; }
+	75% { opacity: 0.18; }
+	75.6% { opacity: 0.55; }
+	76.6%, 100% { opacity: 0; }
+}
+.wfx-bolt {
+	position: absolute;
+	opacity: 0;
+	background-repeat: no-repeat;
+	background-size: 100% 100%;
+}
+.wfx-bolt.b1 {
+	top: 6%;
+	left: 18%;
+	width: 108rpx;
+	height: 192rpx;
+	background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MCAxNjAnPjxnIGZpbGw9J25vbmUnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc+PHBhdGggZD0nTTQ2IDIgTDQwIDM0IEw1MiA1OCBMNDMgOTIgTDUwIDExOCBMNDQgMTU4IE01MiA1OCBMNzAgODQgTTQzIDkyIEwyOCAxMTInIHN0cm9rZT0ncmdiYSgxNTAsMTgwLDI1NSwwLjMyKScgc3Ryb2tlLXdpZHRoPSc2Jy8+PHBhdGggZD0nTTQ2IDIgTDQwIDM0IEw1MiA1OCBMNDMgOTIgTDUwIDExOCBMNDQgMTU4IE01MiA1OCBMNzAgODQgTTQzIDkyIEwyOCAxMTInIHN0cm9rZT0ncmdiYSgyMjQsMjM2LDI1NSwwLjc1KScgc3Ryb2tlLXdpZHRoPScyLjYnLz48cGF0aCBkPSdNNDYgMiBMNDAgMzQgTDUyIDU4IEw0MyA5MiBMNTAgMTE4IEw0NCAxNTggTTUyIDU4IEw3MCA4NCBNNDMgOTIgTDI4IDExMicgc3Ryb2tlPScjZmZmZmZmJyBzdHJva2Utd2lkdGg9JzEuMicvPjwvZz48L3N2Zz4=");
+	animation: wfxBolt1 7.3s linear infinite;
+}
+.wfx-bolt.b2 {
+	top: 4%;
+	left: 66%;
+	width: 100rpx;
+	height: 190rpx;
+	background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA5MCAxNzAnPjxnIGZpbGw9J25vbmUnIHN0cm9rZS1saW5lY2FwPSdyb3VuZCcgc3Ryb2tlLWxpbmVqb2luPSdyb3VuZCc+PHBhdGggZD0nTTQwIDIgTDUwIDMwIEwzOCA2MiBMNTQgODggTDQ2IDEyNCBMNTYgMTY4IE0zOCA2MiBMMjAgODIgTTU0IDg4IEw3MiAxMDQnIHN0cm9rZT0ncmdiYSgxNTAsMTgwLDI1NSwwLjMyKScgc3Ryb2tlLXdpZHRoPSc2Jy8+PHBhdGggZD0nTTQwIDIgTDUwIDMwIEwzOCA2MiBMNTQgODggTDQ2IDEyNCBMNTYgMTY4IE0zOCA2MiBMMjAgODIgTTU0IDg4IEw3MiAxMDQnIHN0cm9rZT0ncmdiYSgyMjQsMjM2LDI1NSwwLjc1KScgc3Ryb2tlLXdpZHRoPScyLjYnLz48cGF0aCBkPSdNNDAgMiBMNTAgMzAgTDM4IDYyIEw1NCA4OCBMNDYgMTI0IEw1NiAxNjggTTM4IDYyIEwyMCA4MiBNNTQgODggTDcyIDEwNCcgc3Ryb2tlPScjZmZmZmZmJyBzdHJva2Utd2lkdGg9JzEuMicvPjwvZz48L3N2Zz4=");
+	animation: wfxBolt2 11.1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wfx {
+		display: none;
+	}
+}

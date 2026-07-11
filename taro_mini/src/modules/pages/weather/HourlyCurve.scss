@@ -1,0 +1,94 @@
+/* 24 小时温度曲线（纯 View 折线；列宽与 HourlyCurve.jsx 的 COL 保持一致） */
+.hc-scroll {
+	width: 100%;
+	white-space: nowrap;
+}
+.hc-wrap {
+	display: flex;
+	flex-direction: column;
+}
+.hc-row {
+	display: flex;
+	flex-direction: row;
+}
+.hc-temp {
+	width: 100px;
+	flex-shrink: 0;
+	text-align: center;
+	font-size: 26px;
+	font-weight: 600;
+	color: var(--color-text, #2c3e50);
+}
+.hc-chart {
+	position: relative;
+	width: 100%;
+}
+.hc-seg {
+	position: absolute;
+	height: 4px;
+	margin-top: -2px;
+	border-radius: 2px;
+	background: #47a5fd;
+	transform-origin: left center;
+	opacity: 0.85;
+}
+.is-dark .hc-seg,
+body[data-theme="dark"] .hc-seg {
+	background: #7cbfff;
+}
+.hc-dot {
+	position: absolute;
+	width: 10px;
+	height: 10px;
+	margin-left: -5px;
+	margin-top: -5px;
+	border-radius: 50%;
+	background: #2e7fd6;
+	border: 2px solid rgba(255, 255, 255, 0.9);
+	box-sizing: border-box;
+}
+.is-dark .hc-dot,
+body[data-theme="dark"] .hc-dot {
+	background: #7cbfff;
+	border-color: rgba(26, 29, 46, 0.9);
+}
+.hc-dot.is-now {
+	width: 16px;
+	height: 16px;
+	margin-left: -8px;
+	margin-top: -8px;
+	box-shadow: 0 0 0 6px rgba(71, 165, 253, 0.22);
+}
+.hc-col {
+	width: 100px;
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding-top: 8px;
+}
+.hc-icon {
+	font-size: 40px;
+	color: #2e7fd6;
+}
+.is-dark .hc-icon,
+body[data-theme="dark"] .hc-icon {
+	color: #7cbfff;
+}
+.hc-wind {
+	font-size: 20px;
+	color: #4a5c6f;
+}
+.is-dark .hc-wind,
+body[data-theme="dark"] .hc-wind {
+	color: var(--color-text-secondary, #8890b0);
+}
+.hc-time {
+	font-size: 22px;
+	color: #4a5c6f;
+}
+.is-dark .hc-time,
+body[data-theme="dark"] .hc-time {
+	color: var(--color-text-secondary, #8890b0);
+}

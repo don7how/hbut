@@ -7,11 +7,11 @@ import HeadStatus from "../../components/HeadStatus";
 import IndexSwiper from "../../components/IndexSwiper";
 import GridContainer from "../../components/GridContainer";
 import WhatsNew from "../../components/WhatsNew";
+import WxIcon from "../../components/WxIcon";
 import weatherManager from "../../service/weatherInfo";
 import { getBanner } from "../../service";
 import userManager from "../../service/userInfo";
 import useShare from "../../utils/useShare";
-import { MaterialCommunityIcons } from "taro-icons";
 
 export default function Index() {
 	const router = useRouter();
@@ -81,11 +81,7 @@ export default function Index() {
 				>
 					{weather ? (
 						<>
-							<MaterialCommunityIcons
-								name={weather.weatherIcon}
-								color="#ffffff"
-								size={36}
-							/>
+							<WxIcon code={weather.weatherCode} className="weather-chip-qi" />
 							<Text className="weather-temp">{weather.temperature}°</Text>
 						</>
 					) : (

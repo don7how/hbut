@@ -1,304 +1,678 @@
-// Weather page styles
+/* ===== 天气页（和风数据源 + Apple Weather 式布局 + 毛玻璃材质） =====
+ * 对比度基线（已数值验证，毛玻璃卡按最坏合成底 #e0f0ff = rgba(255,255,255,.72) over #90c8fe）：
+ *   英雄区文字 #22303f：day-wet/day-snow 渐变全程 ≥5.2:1；day-cloud 蓝天按分区验证（英雄区 10% 起 ≥4.6，头部白图标带 0~8% ≥3.0）
+ *   玻璃卡上：ink 9.5:1 / 次级 #4a5c6f 5.9:1 / qi 图标 #2e7fd6 3.5:1(≥3)
+ *   深色玻璃 #232740 上：#e4e6f0 11.8:1 / #8890b0 4.6:1 / #7cbfff 7.5:1
+ */
 
 .weather-page {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	position: relative;
+	z-index: 1; /* 内容位于全屏天气特效层(z:0)之上 */
 }
 
-// ========== Current Weather Card ==========
-.current-weather-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: 24px;
-  margin: 16px 16px 0;
-  padding: 30px 20px 24px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+/* ===== 时段天空背景（覆盖全局渐变；黄昏/夜间内容自动走 .is-dark 配色） =====
+ * 文字对比度：day 系顶部 vs #22303f ≥5.3；twilight 顶段/夜空 vs #e4e6f0 ≥4.7
+ * twilight 的亮橙带压在 55%~72%（被内容卡覆盖），英雄区处于顶部深段 */
+.wx-sky {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 0;
+	pointer-events: none;
+	overflow: hidden;
+}
+.wx-sky-twilight {
+	background: linear-gradient(
+		180deg,
+		#3b4a76 0%,
+		#6e5275 30%,
+		#c97a5e 55%,
+		#e0906a 66%,
+		#8a5568 82%,
+		#2f3a5e 100%
+	);
+}
+.wx-sky-night-clear {
+	background: linear-gradient(180deg, #0e1424 0%, #182238 55%, #10141f 100%);
+}
+.wx-sky-night-dim {
+	background: linear-gradient(180deg, #10141c 0%, #1c2230 60%, #12161f 100%);
+}
+.wx-sky-day-wet {
+	background: linear-gradient(180deg, #8ba6c4 0%, #cdd8e4 45%, #eef1f5 100%);
+}
+.wx-sky-day-cloud {
+	/* 多云=蓝天白云（阴 104 已拆去 day-wet 灰天）。白云漂移区 3%~35% 落在蓝段上自然显形，
+	   云-天 ΔL* 19.6~22.7（旧灰天仅 11.9~13.1，白云隐形的根因）。
+	   最坏点已验证：白头部图标 0~8% ≥3.04；英雄文字 #22303f 10% 处 4.60、往下更高 */
+	background: linear-gradient(180deg, #548ac6 0%, #86abd9 20%, #c9dae9 55%, #eff4f9 100%);
+}
+.wx-sky-day-snow {
+	background: linear-gradient(180deg, #b0c2d8 0%, #e2e8f0 45%, #f4f6f9 100%);
+}
+/* 雨雪雾阴的晨昏：看不到霞光，只有压暗的灰（forceDark，文字 #e4e6f0 全程 ≥6.5:1 已验证） */
+.wx-sky-twilight-dim {
+	background: linear-gradient(180deg, #3a4150 0%, #504a55 50%, #333947 100%);
+}
+/* 大雨级白天：天色暗如傍晚（forceDark，英雄区 0~35% 对 #e4e6f0 ≥5.4:1 已验证；55% 以下被卡片覆盖） */
+.wx-sky-day-storm {
+	background: linear-gradient(180deg, #3e4f63 0%, #53647a 55%, #6e8095 100%);
+}
+/* 霾/沙尘：土黄灰（浅色内容，#22303f 全程 ≥5.4:1 已验证） */
+.wx-sky-day-haze {
+	background: linear-gradient(180deg, #b1a489 0%, #cdc3ab 45%, #e7e1d1 100%);
 }
 
-.weather-location-row {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: 16px;
-  gap: 6px;
+@keyframes wxTwinkle {
+	0%,
+	100% {
+		opacity: 0.15;
+	}
+	50% {
+		opacity: 1;
+	}
+}
+.wx-star {
+	position: absolute;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.9);
+	box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+	animation: wxTwinkle 4s ease-in-out infinite;
 }
 
-.weather-location {
-  font-size: 26px;
-  color: #666;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+/* ===== 入场动效：主要区块 4 档轻微错落（一次性，快速） ===== */
+@keyframes wxFadeUp {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+.wx-anim-0 { animation: wxFadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.wx-anim-1 { animation: wxFadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both; }
+.wx-anim-2 { animation: wxFadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both; }
+.wx-anim-3 { animation: wxFadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both; }
+.wx-anim-4 { animation: wxFadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both; }
+
+/* ===== 英雄区：无容器，直接落在渐变上 ===== */
+.wx-hero {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 16px 32px 28px;
+}
+.wx-hero-location {
+	font-size: 30px;
+	font-weight: 600;
+	color: #22303f;
+}
+.wx-hero-temp {
+	font-size: 170px;
+	font-weight: 200;
+	line-height: 1.05;
+	color: #22303f;
+	margin: 4px 0 0 24px; /* 补偿度数符号的视觉重心偏移 */
+}
+.wx-hero-meta {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+}
+.wx-hero-desc {
+	font-size: 30px;
+	font-weight: 600;
+	color: #22303f;
+}
+.wx-hero-hilo {
+	font-size: 26px;
+	color: #22303f;
+}
+.is-dark .wx-hero-location,
+.is-dark .wx-hero-temp,
+.is-dark .wx-hero-desc,
+.is-dark .wx-hero-hilo,
+body[data-theme="dark"] .wx-hero-location,
+body[data-theme="dark"] .wx-hero-temp,
+body[data-theme="dark"] .wx-hero-desc,
+body[data-theme="dark"] .wx-hero-hilo {
+	color: var(--color-text, #e4e6f0);
 }
 
-.weather-update-time {
-  font-size: 20px;
-  color: #bbb;
+/* 分钟级降水摘要：无雨时轻文字；有雨时玻璃胶囊（深蓝字裸放渐变上仅 2.2:1，必须给底） */
+.wx-minutely {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 8px;
+	margin-top: 20px;
+}
+.wx-minutely.has-rain {
+	padding: 10px 24px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.92);
+	box-shadow: 0 4px 16px rgba(31, 45, 61, 0.1);
+}
+.wx-minutely-text {
+	font-size: 24px;
+	color: #22303f;
+}
+.wx-minutely.has-rain .wx-minutely-text {
+	font-weight: 600;
+	color: #1f66b8; /* on 白胶囊 6.9:1 */
+}
+.is-dark .wx-minutely-text,
+body[data-theme="dark"] .wx-minutely-text {
+	color: var(--color-text-secondary, #8890b0);
+}
+.is-dark .wx-minutely.has-rain,
+body[data-theme="dark"] .wx-minutely.has-rain {
+	background: rgba(35, 39, 64, 0.92);
+}
+.is-dark .wx-minutely.has-rain .wx-minutely-text,
+body[data-theme="dark"] .wx-minutely.has-rain .wx-minutely-text {
+	color: #7cbfff; /* on #232740 7.5:1 */
 }
 
-.weather-location-icon {
-  font-size: 22px;
+/* ===== 分钟级降水柱状图（将有降水时替代胶囊出现的毛玻璃卡） ===== */
+.wx-mr-summary {
+	display: block;
+	margin-top: 4px;
+	font-size: 24px;
+	color: #4a5c6f; /* on 玻璃卡 5.9:1 */
+}
+.is-dark .wx-mr-summary,
+body[data-theme="dark"] .wx-mr-summary {
+	color: var(--color-text-secondary, #8890b0);
+}
+.wx-mr-chart {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-end;
+	gap: 4px;
+	height: 110px;
+	margin-top: 16px;
+}
+.wx-mr-slot {
+	flex: 1;
+	height: 100%;
+	display: flex;
+	align-items: flex-end;
+	border-radius: 4px;
+	background: rgba(120, 130, 150, 0.1); /* 空槽轨道，显出完整时间跨度 */
+}
+.is-dark .wx-mr-slot,
+body[data-theme="dark"] .wx-mr-slot {
+	background: rgba(150, 160, 190, 0.12);
+}
+.wx-mr-bar {
+	width: 100%;
+	border-radius: 4px;
+	background: linear-gradient(to top, #2e7fd6, #6db5f5);
+}
+.is-dark .wx-mr-bar,
+body[data-theme="dark"] .wx-mr-bar {
+	background: linear-gradient(to top, #3f8fe0, #7cbfff);
+}
+.wx-mr-axis {
+	display: flex;
+	flex-direction: row;
+	justify-content: space-between;
+	margin-top: 10px;
+}
+.wx-mr-tick {
+	font-size: 20px;
+	color: #4a5c6f;
+}
+.is-dark .wx-mr-tick,
+body[data-theme="dark"] .wx-mr-tick {
+	color: var(--color-text-secondary, #8890b0);
 }
 
-.weather-main {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
+/* ===== 通用毛玻璃卡片（无 saturate，避免透出的蓝被过度饱和） ===== */
+.wx-card {
+	margin: 0 20px 20px;
+	padding: 20px 24px 24px;
+	background: rgba(255, 255, 255, 0.72);
+	-webkit-backdrop-filter: blur(24px);
+	backdrop-filter: blur(24px);
+	border: 1px solid rgba(255, 255, 255, 0.5);
+	border-radius: 24px;
+	box-shadow: 0 4px 18px rgba(31, 45, 61, 0.07);
+	box-sizing: border-box;
+}
+.is-dark .wx-card,
+body[data-theme="dark"] .wx-card {
+	background: rgba(35, 39, 64, 0.75);
+	border-color: rgba(255, 255, 255, 0.08);
+	box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
+}
+.wx-card-title-row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 8px;
+	padding-bottom: 12px;
+}
+.wx-card-title {
+	font-size: 24px;
+	font-weight: 600;
+	color: #4a5c6f;
+}
+.is-dark .wx-card-title,
+body[data-theme="dark"] .wx-card-title {
+	color: var(--color-text-secondary, #8890b0);
 }
 
-.weather-desc {
-  font-size: 32px;
-  color: #333;
-  font-weight: 500;
+/* ===== 3 日预报 ===== */
+.wx-day-row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 14px;
+	height: 84px;
+	border-top: 1px solid rgba(120, 130, 150, 0.12);
+}
+.wx-day-row.is-first {
+	border-top: none;
+}
+.is-dark .wx-day-row,
+body[data-theme="dark"] .wx-day-row {
+	border-top-color: rgba(150, 160, 190, 0.14);
+}
+.wx-day-date {
+	width: 104px;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.wx-day-label {
+	font-size: 28px;
+	font-weight: 600;
+	color: var(--color-text, #2c3e50);
+}
+.wx-day-sub {
+	font-size: 20px;
+	color: #4a5c6f;
+}
+.is-dark .wx-day-sub,
+body[data-theme="dark"] .wx-day-sub {
+	color: var(--color-text-secondary, #8890b0);
+}
+.wx-day-icon {
+	font-size: 38px;
+	color: #2e7fd6;
+}
+.is-dark .wx-day-icon,
+body[data-theme="dark"] .wx-day-icon {
+	color: #7cbfff;
+}
+.wx-day-min,
+.wx-day-max {
+	width: 56px;
+	font-size: 28px;
+	text-align: center;
+	flex-shrink: 0;
+}
+.wx-day-min {
+	color: #4a5c6f;
+}
+.is-dark .wx-day-min,
+body[data-theme="dark"] .wx-day-min {
+	color: var(--color-text-secondary, #8890b0);
+}
+.wx-day-max {
+	font-weight: 600;
+	color: var(--color-text, #2c3e50);
+}
+/* 温度带：位置=当天区间在展示范围中的位置（数字冗余表达，条为辅助可视化） */
+.wx-day-track {
+	flex: 1;
+	position: relative;
+	height: 10px;
+	border-radius: 5px;
+	background: rgba(120, 130, 150, 0.15);
+	overflow: hidden;
+}
+.is-dark .wx-day-track,
+body[data-theme="dark"] .wx-day-track {
+	background: rgba(150, 160, 190, 0.18);
+}
+@keyframes wxBarIn {
+	from { transform: scaleX(0); }
+	to { transform: scaleX(1); }
+}
+.wx-day-fill {
+	position: absolute;
+	top: 0;
+	height: 100%;
+	border-radius: 5px;
+	background: linear-gradient(90deg, #47a5fd, #f5a623); /* 冷→暖 */
+	transform-origin: left center;
+	animation: wxBarIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
 }
 
-.weather-temp-current {
-  font-size: 96px;
-  font-weight: 300;
-  color: #1a1a1a;
-  line-height: 1;
-  margin-bottom: 8px;
+/* 查看 15 日：3 日卡内的玻璃质感按钮行 */
+.wx-inline-more {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: 76px;
+	margin-top: 12px;
+	background: rgba(255, 255, 255, 0.55);
+	border: 1px solid rgba(255, 255, 255, 0.6);
+	border-radius: 999px;
+	box-sizing: border-box;
+	transition:
+		transform 0.12s ease,
+		background 0.12s ease;
+}
+.wx-inline-more:active {
+	transform: scale(0.98);
+	background: rgba(255, 255, 255, 0.8);
+}
+.is-dark .wx-inline-more,
+body[data-theme="dark"] .wx-inline-more {
+	background: rgba(255, 255, 255, 0.06);
+	border-color: rgba(255, 255, 255, 0.1);
+}
+.is-dark .wx-inline-more:active,
+body[data-theme="dark"] .wx-inline-more:active {
+	background: rgba(255, 255, 255, 0.12);
+}
+.wx-inline-more-text {
+	font-size: 26px;
+	font-weight: 600;
+	color: #22303f; /* on 半透白 over 玻璃卡 ≥8:1 */
+}
+.is-dark .wx-inline-more-text,
+body[data-theme="dark"] .wx-inline-more-text {
+	color: var(--color-text, #e4e6f0);
 }
 
-.weather-hi-lo {
-  display: flex;
-  gap: 32px;
-  margin-bottom: 20px;
+/* ===== 空气质量 ===== */
+.wx-air-main {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 24px;
+}
+.wx-air-value {
+	font-size: 64px;
+	font-weight: 300;
+	line-height: 1.1;
+	color: var(--color-text, #2c3e50);
+}
+.wx-air-info {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.wx-air-category {
+	font-size: 26px;
+	font-weight: 600;
+	color: var(--color-text, #2c3e50);
+}
+.wx-air-track {
+	height: 10px;
+	border-radius: 5px;
+	background: rgba(120, 130, 150, 0.15);
+	overflow: hidden;
+}
+.is-dark .wx-air-track,
+body[data-theme="dark"] .wx-air-track {
+	background: rgba(150, 160, 190, 0.18);
+}
+.wx-air-fill {
+	height: 100%;
+	border-radius: 5px;
+	min-width: 10px;
+	transform-origin: left center;
+	animation: wxBarIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+.wx-air-effect {
+	display: block;
+	margin-top: 16px;
+	font-size: 24px;
+	line-height: 1.6;
+	color: #4a5c6f;
+}
+.is-dark .wx-air-effect,
+body[data-theme="dark"] .wx-air-effect {
+	color: var(--color-text-secondary, #8890b0);
 }
 
-.weather-hi-lo-item {
-  font-size: 26px;
-  color: #666;
+/* ===== 详情小卡网格（左信息 + 右示意图标） ===== */
+.wx-grid {
+	margin: 0 20px 20px;
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 16px;
+}
+.wx-tile {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	background: rgba(255, 255, 255, 0.72);
+	-webkit-backdrop-filter: blur(24px);
+	backdrop-filter: blur(24px);
+	border: 1px solid rgba(255, 255, 255, 0.5);
+	border-radius: 20px;
+	padding: 20px 22px;
+	box-shadow: 0 4px 18px rgba(31, 45, 61, 0.07);
+	box-sizing: border-box;
+	transition: transform 0.12s ease;
+}
+.wx-tile:active {
+	transform: scale(0.97);
+}
+.is-dark .wx-tile,
+body[data-theme="dark"] .wx-tile {
+	background: rgba(35, 39, 64, 0.75);
+	border-color: rgba(255, 255, 255, 0.08);
+	box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
+}
+.wx-tile-main {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+.wx-tile-label {
+	font-size: 22px;
+	color: #4a5c6f;
+}
+.is-dark .wx-tile-label,
+body[data-theme="dark"] .wx-tile-label {
+	color: var(--color-text-secondary, #8890b0);
+}
+.wx-tile-value {
+	margin-top: 10px;
+	font-size: 36px;
+	font-weight: 600;
+	color: var(--color-text, #2c3e50);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.wx-tile-sub {
+	margin-top: 6px;
+	font-size: 22px;
+	color: #4a5c6f;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.is-dark .wx-tile-sub,
+body[data-theme="dark"] .wx-tile-sub {
+	color: var(--color-text-secondary, #8890b0);
+}
+/* 右侧数据微件区（仪表环 / 罗盘 / 太阳轨迹）：92 → 120，微件几何按 92 基准绘制、整体 scale 放大 */
+.wx-tile-art {
+	flex-shrink: 0;
+	width: 120px;
+	height: 120px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.wx-tile-art .ma {
+	transform: scale(1.3);
+}
+/* 逐微件微调（同优先级靠后覆盖；translate 写在 scale 前=按实际像素位移） */
+.wx-tile-art .ma-sun {
+	transform: translate(-6px, -8px) scale(1.42);
+}
+.wx-tile-art .ma-thermo {
+	transform: scale(1.18);
+}
+.wx-tile-art .ma-mtn {
+	transform: translateY(-6px) scale(1.3);
+}
+.wx-tile-art .ma-dial {
+	transform: translateY(-6px) scale(1.4);
+}
+.wx-tile-art.wx-compass {
+	transform: scale(0.86);
+}
+/* 风向罗盘：细圆环 + 随实际风向旋转的指针 */
+.wx-compass {
+	position: relative;
+	border-radius: 50%;
+	border: 2px solid rgba(120, 130, 150, 0.25);
+}
+.is-dark .wx-compass,
+body[data-theme="dark"] .wx-compass {
+	border-color: rgba(150, 160, 190, 0.3);
+}
+.wx-compass-n {
+	position: absolute;
+	top: 4px;
+	left: 50%;
+	transform: translateX(-50%);
+	font-size: 18px;
+	line-height: 1;
+	color: #4a5c6f;
+}
+.is-dark .wx-compass-n,
+body[data-theme="dark"] .wx-compass-n {
+	color: var(--color-text-secondary, #8890b0);
+}
+.wx-compass-needle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.weather-hi-lo-label {
-  color: #999;
+/* ===== 生活指数 ===== */
+.wx-indices {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+}
+.wx-index-item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 16px 8px;
+	border-radius: 16px;
+	transition: background 0.12s ease;
+}
+.wx-index-item:active {
+	background: rgba(120, 130, 150, 0.12);
+}
+.wx-index-name {
+	font-size: 22px;
+	color: #4a5c6f;
+}
+.is-dark .wx-index-name,
+body[data-theme="dark"] .wx-index-name {
+	color: var(--color-text-secondary, #8890b0);
+}
+.wx-index-category {
+	font-size: 28px;
+	font-weight: 600;
+	color: var(--color-text, #2c3e50);
 }
 
-.weather-extra {
-  display: flex;
-  justify-content: space-around;
-  width: 100%;
-  padding-top: 20px;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
+/* ===== 署名 ===== */
+.wx-footer {
+	display: flex;
+	justify-content: center;
+	padding: 8px 0 48px;
+}
+.wx-footer-text {
+	font-size: 22px;
+	color: #55677a; /* 页面底部渐变已近 #f2f5f9，5.3:1 */
+}
+.is-dark .wx-footer-text,
+body[data-theme="dark"] .wx-footer-text {
+	color: var(--color-text-secondary, #8890b0); /* on #1a1d2e 5.3:1 */
 }
 
-.weather-extra-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-.weather-extra-icon {
-  font-size: 24px;
-  color: #999;
-}
-
-.weather-extra-value {
-  font-size: 24px;
-  color: #555;
-}
-
-.weather-extra-label {
-  font-size: 20px;
-  color: #aaa;
-}
-
-// ========== Section Header ==========
-.section-header {
-  padding: 28px 32px 14px;
-  font-size: 30px;
-  font-weight: 600;
-  color: #1a1a1a;
-}
-
-// ========== Hourly Forecast ==========
-.hourly-card {
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: 24px;
-  margin: 0 16px;
-  padding: 16px 0 10px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-}
-
-.hourly-scroll {
-  white-space: nowrap;
-}
-
-.hourly-list {
-  display: flex;
-  flex-direction: row;
-  padding: 0 12px 6px;
-}
-
-.hourly-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 12px 18px;
-  min-width: 110px;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.hourly-time {
-  font-size: 24px;
-  color: #999;
-}
-
-.hourly-temp {
-  font-size: 28px;
-  color: #333;
-  font-weight: 500;
-}
-
-// ========== Daily Forecast ==========
-.daily-list {
-  padding: 0 16px 40px;
-}
-
-.daily-item {
-  display: flex;
-  align-items: center;
-  padding: 20px 24px;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: 20px;
-  margin-bottom: 10px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-}
-
-.daily-item-yesterday {
-  opacity: 0.55;
-}
-
-.daily-date {
-  width: 120px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.daily-day {
-  font-size: 28px;
-  color: #333;
-  font-weight: 500;
-}
-
-.daily-date-sub {
-  font-size: 22px;
-  color: #aaa;
-  order: -1;
-}
-
-.daily-icon-wrap {
-  width: 70px;
-  display: flex;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.daily-desc {
-  flex: 1;
-  font-size: 26px;
-  color: #666;
-  padding: 0 12px;
-}
-
-.daily-temps {
-  width: 110px;
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.daily-temp-sep {
-  font-size: 26px;
-  color: #ccc;
-  font-weight: 400;
-}
-
-.daily-temp-high {
-  font-size: 26px;
-  color: #e74c3c;
-  font-weight: 500;
-}
-
-.daily-temp-low {
-  font-size: 26px;
-  color: #47a5fd;
-  font-weight: 500;
-}
-
-// ========== Data Source ==========
-.data-source {
-  display: flex;
-  justify-content: center;
-  padding: 10px 0 30px;
-}
-
-.data-source-text {
-  font-size: 22px;
-  color: #bbb;
-}
-
-// ========== Error state ==========
+/* ===== 错误态 ===== */
 .error-view {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  padding: 40px;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 24px;
+	padding-top: 200px;
 }
-
 .error-text {
-  font-size: 28px;
-  color: #999;
+	font-size: 32px;
+	color: #22303f;
 }
-
+.is-dark .error-text,
+body[data-theme="dark"] .error-text {
+	color: var(--color-text, #e4e6f0);
+}
 .retry-btn {
-  padding: 14px 48px;
-  background: #47a5fd;
-  color: #fff;
-  border-radius: 40px;
-  font-size: 28px;
+	padding: 16px 64px;
+	border-radius: 999px;
+	background: #2a6dbd; /* 白字 5.2:1 */
+	color: #ffffff;
+	font-size: 28px;
+	font-weight: 600;
+	transition: transform 0.12s ease;
+}
+.retry-btn:active {
+	transform: scale(0.96);
 }
 
-/* ===== 深色模式（纯附加，不影响白天配色） ===== */
-.is-dark, body[data-theme="dark"] {
-  .current-weather-card,
-  .hourly-card,
-  .daily-item { background: rgba(35, 39, 64, 0.85); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3); }
-  .weather-extra { border-top-color: rgba(255, 255, 255, 0.08); }
-
-  .weather-desc,
-  .weather-temp-current,
-  .weather-extra-value,
-  .section-header,
-  .hourly-temp,
-  .daily-day { color: var(--color-text, #e4e6f0); }
-
-  .weather-location,
-  .weather-hi-lo-item,
-  .weather-hi-lo-label,
-  .weather-extra-icon,
-  .weather-extra-label,
-  .weather-update-time,
-  .hourly-time,
-  .daily-date-sub,
-  .daily-desc,
-  .daily-temp-sep,
-  .data-source-text,
-  .error-text { color: var(--color-text-secondary, #8890b0); }
-
-  .daily-temp-high { color: #ff9292; }
-  .daily-temp-low { color: #7cbfff; }
+@media (prefers-reduced-motion: reduce) {
+	.wx-anim-0,
+	.wx-anim-1,
+	.wx-anim-2,
+	.wx-anim-3,
+	.wx-anim-4,
+	.wx-day-fill,
+	.wx-air-fill,
+	.wx-star {
+		animation: none;
+	}
+	.wx-tile,
+	.wx-index-item,
+	.wx-day-more,
+	.wx-compass-needle,
+	.retry-btn {
+		transition: none;
+	}
 }
