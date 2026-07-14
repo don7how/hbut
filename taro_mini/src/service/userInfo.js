@@ -2,8 +2,7 @@
 import Taro from "@tarojs/taro";
 import cacheManager from "../utils/cache";
 import memoryCache from "../utils/memoryCache";
-import { cleanH5Cookies } from "../utils/cleanH5Cookies";
-import { hbutCookies, opendiffCookies, giteeCookies } from "../utils/request";
+import { hbutCookies } from "../utils/request";
 import { registerSessionExpiredHandler } from "../utils/sessionGuard";
 import { peekRawCredentials, restoreRawCredentials } from "../utils/credentialStore";
 
@@ -221,8 +220,6 @@ class UserManager {
 
 		// 清除内存中的 Cookie 状态（防止注销后请求仍携带旧会话）
 		hbutCookies.clear();
-		opendiffCookies.clear();
-		giteeCookies.clear();
 
 		// 记住密码：清空 Storage 前先备份，之后写回（除非显式要求遗忘）。
 		const preservedCreds = forgetCredentials ? null : peekRawCredentials();
@@ -236,10 +233,6 @@ class UserManager {
 
 		// 把记住的账号密码写回（forgetCredentials 时 preservedCreds 为 null，不写回）
 		if (preservedCreds) restoreRawCredentials(preservedCreds);
-
-		if (process.env.TARO_ENV === "h5") {
-			cleanH5Cookies();
-		}
 		console.log("用户已注销，所有信息已清空");
 	}
 
@@ -271,7 +264,6 @@ const userManager = new UserManager();
 // 注：不清 memoryCache/账号信息，保留已缓存的成绩/课表，重新登录后体验更顺。
 registerSessionExpiredHandler(() => {
 	hbutCookies.clear();
-	opendiffCookies.clear();
 	userManager.isLoggedIn = false;
 	userManager.saveToCache();
 });
