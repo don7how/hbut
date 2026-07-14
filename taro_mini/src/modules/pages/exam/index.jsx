@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { View, Text } from "@tarojs/components";
 import Taro, { useRouter, useDidShow, usePullDownRefresh } from "@tarojs/taro";
 import SafeAreaView from "../../../components/SafeAreaView";
+import useShare from "../../../utils/useShare";
 import Loading from "../../../components/Loading";
 import Dropdown, { FilterBar } from "../../../components/Dropdown";
 import HeadStatus from "../../../components/HeadStatus";
@@ -44,6 +45,7 @@ function formatExamDate(kssj) {
 }
 
 export default function Index() {
+  useShare({ title: "湖工考试安排 · 考场时间一目了然" });
   const { darkMode } = useTheme();
   const [isLoggedIn, setIsLoggedIn] = useState(null);
   const [semesterList, setSemesterList] = useState([]);

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { View, Text, ScrollView } from "@tarojs/components";
 import Taro, { useDidShow, usePullDownRefresh } from "@tarojs/taro";
 import SafeAreaView from "../../../components/SafeAreaView";
+import useShare from "../../../utils/useShare";
 import Loading from "../../../components/Loading";
 import HeadStatus from "../../../components/HeadStatus";
 import Dropdown, { FilterBar } from "../../../components/Dropdown";
@@ -29,6 +30,7 @@ function getScoreText(score) {
 }
 
 export default function Index() {
+  useShare({ title: "湖工成绩 · 绩点成绩一键查" });
   const { darkMode } = useTheme();
   const [isLoggedIn, setIsLoggedIn] = useState(null);
   const [semesterList, setSemesterList] = useState([]);

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { View, Text, ScrollView } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import SafeAreaView from "../../../components/SafeAreaView";
+import useShare from "../../../utils/useShare";
 import Loading from "../../../components/Loading";
 import { getTeachBuilding, getTeachBuildingCategory } from "../../../service/hbut/getTeachBuilding";
 import { getAllWeek } from "../../../service/hbut/GetAllWeek";
@@ -95,6 +96,7 @@ function RoomCard({ room, typeName }) {
 }
 
 export default function Index() {
+  useShare({ title: "湖工空教室 · 空闲自习室速查" });
   const [buildingMap, setBuildingMap] = useState({});
   const [categoryMap, setCategoryMap] = useState({});
   const [weekOptions, setWeekOptions] = useState([]);

@@ -4,6 +4,7 @@ import { View, Text, ScrollView } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import { AtIcon } from "taro-ui";
 import SafeAreaView from "../../../../components/SafeAreaView";
+import useShare from "../../../../utils/useShare";
 import Loading from "../../../../components/Loading";
 import HeadStatus from "../../../../components/HeadStatus";
 import weatherManager from "../../../../service/weatherInfo";
@@ -29,6 +30,7 @@ function formatDate(dateStr) {
 }
 
 export default function Forecast() {
+	useShare({ title: "湖工天气 · 15 日预报" });
 	const [daily, setDaily] = useState(() => weatherManager.getDailyForecast());
 	const [loading, setLoading] = useState(daily.length === 0);
 

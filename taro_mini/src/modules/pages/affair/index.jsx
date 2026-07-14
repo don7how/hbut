@@ -2,10 +2,12 @@ import { View, Text } from "@tarojs/components";
 import Taro from "@tarojs/taro";
 import "./index.css";
 import SafeAreaView from "../../../components/SafeAreaView";
+import useShare from "../../../utils/useShare";
 import HeadStatus from "../../../components/HeadStatus";
 import { AtIcon } from "taro-ui";
 
 export default function Index() {
+	useShare({ title: "湖工行政服务 · 办事入口一站直达" });
 	return (
 		<SafeAreaView className="safearea">
 			{/* 返回按钮 */}

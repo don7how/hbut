@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { View, Text } from "@tarojs/components";
 import Taro, { useDidShow, usePullDownRefresh } from "@tarojs/taro";
 import SafeAreaView from "../../../components/SafeAreaView";
+import useShare from "../../../utils/useShare";
 import Loading from "../../../components/Loading";
 import HeadStatus from "../../../components/HeadStatus";
 import Dropdown, { FilterBar } from "../../../components/Dropdown";
@@ -36,6 +37,7 @@ function rankTone(percent, dark) {
 }
 
 export default function Index() {
+	useShare({ title: "湖工成绩排名 · 专业排位速查" });
 	const { darkMode } = useTheme();
 	const [isLoggedIn, setIsLoggedIn] = useState(null);
 	const [semesterOptions, setSemesterOptions] = useState([]); // 新到旧

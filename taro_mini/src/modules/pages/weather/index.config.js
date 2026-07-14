@@ -6,5 +6,6 @@ export default definePageConfig({
   backgroundColor: "#47a5fd",
   backgroundTextStyle: "light",
   enableShareAppMessage: true,
+  enableShareTimeline: true,
 });
 
