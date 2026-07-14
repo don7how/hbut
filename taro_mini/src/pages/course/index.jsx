@@ -544,13 +544,17 @@ export default function Index() {
 							autoplay={false}
 							indicatorDots={false}
 						>
-							{weekList.map((week) => (
+							{/* 惰性渲染：只挂载当前周 ±1 的网格。全量渲染 20 周 × 上百节点
+							    是本页首屏与翻页卡顿的主因；相邻页预渲染保证滑动无白屏。 */}
+							{weekList.map((week, idx) => (
 								<SwiperItem key={week}>
-									<CourseGrid
-										gridCourses={weeksData[week] || []}
-										rowCount={timeTable.length}
-										onCardClick={openModal}
-									/>
+									{Math.abs(idx - currentIndex) <= 1 ? (
+										<CourseGrid
+											gridCourses={weeksData[week] || []}
+											rowCount={timeTable.length}
+											onCardClick={openModal}
+										/>
+									) : null}
 								</SwiperItem>
 							))}
 						</Swiper>

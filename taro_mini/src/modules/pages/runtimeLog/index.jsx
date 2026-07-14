@@ -4,7 +4,7 @@ import Taro, { useDidShow } from "@tarojs/taro";
 import SafeAreaView from "../../../components/SafeAreaView";
 import HeadStatus from "../../../components/HeadStatus";
 import { AtIcon } from "taro-ui";
-import runtimeLogger, { RUNTIME_LOGS_CACHE_KEY } from "../../../utils/runtimeLogger";
+import runtimeLogger from "../../../utils/runtimeLogger";
 import "./index.css";
 
 export default function Index() {
@@ -41,7 +41,7 @@ export default function Index() {
 			confirmColor: "#e64340",
 			success: (res) => {
 				if (!res.confirm) return;
-				Taro.removeStorageSync(RUNTIME_LOGS_CACHE_KEY);
+				runtimeLogger.clear();
 				setLogs([]);
 				Taro.showToast({ title: "已删除", icon: "success" });
 			},

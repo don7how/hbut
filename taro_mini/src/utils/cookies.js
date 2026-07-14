@@ -57,21 +57,30 @@ class CookiesManager {
    * @returns {this} 支持链式调用
    */
   set(name, value) {
-    this.cookies[name] = String(value)
-    this._saveToCache()
+    const str = String(value)
+    if (this.cookies[name] !== str) {
+      this.cookies[name] = str
+      this._saveToCache()
+    }
     return this
   }
 
   /**
-   * 批量设置 cookie（合并方式）
+   * 批量设置 cookie（合并方式）。值全部未变化时跳过写盘 ——
+   * 302 重定向链里服务器常重复下发同样的会话 cookie。
    * @param {object} obj - 键值对
    * @returns {this}
    */
   setAll(obj) {
+    let changed = false
     for (const [key, val] of Object.entries(obj)) {
-      this.cookies[key] = String(val)
+      const str = String(val)
+      if (this.cookies[key] !== str) {
+        this.cookies[key] = str
+        changed = true
+      }
     }
-    this._saveToCache()
+    if (changed) this._saveToCache()
     return this
   }
 

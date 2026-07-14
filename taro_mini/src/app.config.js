@@ -54,6 +54,13 @@ export default defineAppConfig({
     "pages/weather/index",
     "pages/weather/forecast/index"]
   }
-]
+],
+  // 进入首页后 WiFi 下预下载分包，首次跳转登录/天气等页免等待
+  preloadRule: {
+    "pages/index/index": {
+      network: "wifi",
+      packages: ["modules"],
+    },
+  },
 
 });

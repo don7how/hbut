@@ -15,15 +15,8 @@ function readLogsRaw() {
 	}
 }
 
-function writeLogsRaw(logs) {
-	try {
-		Taro.setStorageSync(CACHE_KEY, { data: logs, timestamp: Date.now() });
-		return true;
-	} catch {
-		return false;
-	}
-}
 const MAX_LOGS = 500;
+const FLUSH_DELAY = 1000; // 落盘节流：短时间密集打日志只写一次 Storage
 
 const LEVELS = {
 	DEBUG: "DEBUG",
@@ -56,7 +49,44 @@ function serializeExtra(extra) {
 	return String(extra);
 }
 
+/**
+ * 日志常驻内存，Storage 只在启动时读一次；写入走异步 + 节流，
+ * 避免每条日志同步读写整个 500 条数组阻塞主线程（此前是热路径大头）。
+ */
 class RuntimeLogger {
+	constructor() {
+		this._logs = readLogsRaw();
+		this._flushTimer = null;
+	}
+
+	_scheduleFlush(immediate = false) {
+		if (immediate) {
+			if (this._flushTimer) {
+				clearTimeout(this._flushTimer);
+				this._flushTimer = null;
+			}
+			this._flush();
+			return;
+		}
+		if (this._flushTimer) return;
+		this._flushTimer = setTimeout(() => {
+			this._flushTimer = null;
+			this._flush();
+		}, FLUSH_DELAY);
+	}
+
+	_flush() {
+		try {
+			// 异步写，不阻塞调用方；失败静默（下次追加会再试）
+			Taro.setStorage({
+				key: CACHE_KEY,
+				data: { data: this._logs, timestamp: Date.now() },
+			}).catch(() => {});
+		} catch {
+			/* ignore */
+		}
+	}
+
 	_append(level, tag, message, extra) {
 		const entry = {
 			id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -67,12 +97,12 @@ class RuntimeLogger {
 			extra: serializeExtra(extra),
 		};
 
-		const logs = this.getLogs();
-		logs.push(entry);
-		if (logs.length > MAX_LOGS) {
-			logs.splice(0, logs.length - MAX_LOGS);
+		this._logs.push(entry);
+		if (this._logs.length > MAX_LOGS) {
+			this._logs.splice(0, this._logs.length - MAX_LOGS);
 		}
-		writeLogsRaw(logs);
+		// 错误日志立即落盘（应用随时可能被杀），其余节流合并写
+		this._scheduleFlush(level === LEVELS.ERROR);
 
 		const line = this.formatEntry(entry);
 		switch (level) {
@@ -113,16 +143,20 @@ class RuntimeLogger {
 	}
 
 	getLogs() {
-		return readLogsRaw();
+		return this._logs.slice();
 	}
 
 	getTextForCopy() {
-		const logs = this.getLogs();
-		if (logs.length === 0) return "";
-		return logs.map((e) => this.formatEntry(e)).join("\n");
+		if (this._logs.length === 0) return "";
+		return this._logs.map((e) => this.formatEntry(e)).join("\n");
 	}
 
 	clear() {
+		this._logs = [];
+		if (this._flushTimer) {
+			clearTimeout(this._flushTimer);
+			this._flushTimer = null;
+		}
 		try {
 			Taro.removeStorageSync(CACHE_KEY);
 		} catch {
