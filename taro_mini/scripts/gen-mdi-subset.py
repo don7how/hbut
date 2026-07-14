@@ -54,6 +54,22 @@ opts.drop_tables += ["FFTM"]
 ss = subset.Subsetter(options=opts)
 ss.populate(unicodes=points)
 ss.subset(font)
+
+# 修复图标偏左：这套 MDI woff 的字形把左边距藏在轮廓坐标里（glyph.xMin≠0）却存了 hmtx.lsb=0，
+# 二者不一致。fontTools 保存 woff 时会按 lsb=0 把字形平移到 xMin=0，吃掉左边距，图标在圆圈里
+# 整体偏左（xMin 本就为 0 的图标如 bike 不受影响——正是“除了小塔出行都偏左”的现象）。
+# 保存前让每个字形的 hmtx.lsb 与其轮廓 xMin 对齐，save 便不再平移，定位与完整字体一致。
+if "glyf" in font:
+    glyf = font["glyf"]
+    hmtx = font["hmtx"]
+    for name in font.getGlyphOrder():
+        g = glyf[name]
+        if g.numberOfContours == 0:  # 跳过空字形（如 .notdef/space）
+            continue
+        g.recalcBounds(glyf)
+        adv, _ = hmtx[name]
+        hmtx[name] = (adv, g.xMin)
+
 buf = io.BytesIO()
 font.save(buf)
 sub_b64 = base64.b64encode(buf.getvalue()).decode()
