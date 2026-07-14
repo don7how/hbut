@@ -94,7 +94,8 @@ function Clouds({ layers }) {
 	));
 }
 
-export default function WeatherFX({ code, period = "day" }) {
+// noClouds：景深云景场景已自带绑定云景，这里只出降水/闪电/雾带/晕光等天气元素，跳过 WeatherFX 自己的云层与云幕，避免双云
+export default function WeatherFX({ code, period = "day", noClouds = false }) {
 	const fx = fxOf(code);
 
 	const particles = useMemo(() => {
@@ -108,7 +109,8 @@ export default function WeatherFX({ code, period = "day" }) {
 					key: i,
 					style: {
 						left: `${prand(i + 1) * 104 - 2}%`,
-						animationDelay: `${prand(i + 31) * 1.6}s`,
+						// 负 delay：开屏即让每滴处于下落周期的随机相位，否则正 delay 会把所有雨滴按 from 关键帧停在屏顶排成一行、等 delay 过后才落
+						animationDelay: `-${prand(i + 31) * 1.6}s`,
 						animationDuration: `${(fx.heavy ? 1.05 : 1.4) - d * (fx.heavy ? 0.45 : 0.6)}s`,
 						opacity: 0.26 + d * 0.5,
 						height: `${24 + d * 46}rpx`,
@@ -122,7 +124,8 @@ export default function WeatherFX({ code, period = "day" }) {
 				key: i,
 				style: {
 					left: `${prand(i + 7) * 100}%`,
-					animationDelay: `${prand(i + 37) * 4}s`,
+					// 负 delay：开屏即分散在飘落中途，避免正 delay 让雪花先按起始帧堆在屏顶一排
+					animationDelay: `-${prand(i + 37) * 4}s`,
 					animationDuration: `${4.5 + prand(i + 67) * 3.5}s`,
 					opacity: 0.5 + prand(i + 97) * 0.5,
 					width: `${8 + prand(i + 127) * 8}rpx`,
@@ -131,13 +134,17 @@ export default function WeatherFX({ code, period = "day" }) {
 			}));
 		}
 		if (fx.kind === "fog") {
+			// 4 条雾带纵向铺满（顶稀底浓的地面雾偏置），错速 + 相邻反向（scss nth-child）营造纵深
+			const tops = [4, 28, 52, 76];
+			const durs = [30, 24, 34, 26];
+			const ops = [0.4, 0.5, 0.46, 0.44];
 			return Array.from({ length: 4 }, (_, i) => ({
 				key: i,
 				style: {
-					top: `${6 + i * 18}%`,
-					animationDelay: `${i * -6}s`,
-					animationDuration: `${15 + i * 4}s`,
-					opacity: 0.5 + prand(i + 3) * 0.4,
+					top: `${tops[i]}%`,
+					animationDelay: `${i * -7}s`,
+					animationDuration: `${durs[i]}s`,
+					opacity: ops[i],
 				},
 			}));
 		}
@@ -164,12 +171,12 @@ export default function WeatherFX({ code, period = "day" }) {
 	return (
 		<View className={`wfx wfx-k-${fx.kind}${fx.haze ? " is-haze" : ""} tone-${period}`}>
 			{fx.kind === "sun" && <View className="wfx-glow" />}
-			{(fx.kind === "rain" || fx.cover === 3) && (
+			{!noClouds && (fx.kind === "rain" || fx.cover === 3) && (
 				<View className={`wfx-deck ${fx.kind === "rain" ? "is-storm" : "is-pale"}`} />
 			)}
 			{fx.thunder && <View className="wfx-flash f1" />}
 			{fx.thunder && <View className="wfx-flash f2" />}
-			{clouds && <Clouds layers={clouds} />}
+			{!noClouds && clouds && <Clouds layers={clouds} />}
 			{fx.thunder && <View className="wfx-bolt b1" />}
 			{fx.thunder && <View className="wfx-bolt b2" />}
 			{particles.map((p) => (

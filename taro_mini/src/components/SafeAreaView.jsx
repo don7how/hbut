@@ -5,7 +5,7 @@ import Taro from "@tarojs/taro";
 import TabBar from "./TabBar";
 import { useTheme } from "../utils/theme";
 
-export default function SafeAreaView({ children, currentPath, className }) {
+export default function SafeAreaView({ children, currentPath, className, immersiveTop, edgeToEdge }) {
 	const [tabBarHeight, setTabBarHeight] = useState(50);
 	const safeArea = getSafeArea();
 	const { darkMode } = useTheme();
@@ -41,12 +41,12 @@ export default function SafeAreaView({ children, currentPath, className }) {
 					minHeight: "100vh",
 					display: "flex",
 					flexDirection: "column",
-					paddingTop: `${safeArea.top}px`,
+					paddingTop: immersiveTop ? 0 : `${safeArea.top}px`,
 					paddingBottom: currentPath
 						? `${tabBarHeight}px`
 						: `${safeArea.bottom || 0}px`,
-					paddingLeft: "8px",
-					paddingRight: "8px",
+					paddingLeft: edgeToEdge ? 0 : "8px",
+					paddingRight: edgeToEdge ? 0 : "8px",
 					background: darkMode ? bgDark : bgLight,
 					boxSizing: "border-box",
 				}}

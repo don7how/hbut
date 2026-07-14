@@ -269,6 +269,11 @@ class WeatherManager {
 		return this.weatherData?.air ?? null;
 	}
 
+	/** 天气灾害预警列表（按严重度降序，可能为 null） */
+	getWarnings() {
+		return this.weatherData?.warnings ?? null;
+	}
+
 	/** 获取当前温度 */
 	getCurrentTemperature() {
 		return this.weatherData?.current?.temperature_2m ?? null;

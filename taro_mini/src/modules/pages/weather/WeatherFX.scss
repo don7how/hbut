@@ -129,9 +129,11 @@
 }
 
 /* —— 时段调色（body 上做 filter，避免与 cloud 的景深 blur 冲突） —— */
-/* 白天：云形投影（跟随贴图透明轮廓），在亮天上制造边缘分离与体积感 */
+/* 白天：双向体积光——云顶一圈受光微光(阳光打在云顶) + 云底加深下沉落影，在亮天上撑出立体感 */
 .wfx.tone-day .wfx-cloud-body {
-	filter: drop-shadow(0 10rpx 22rpx rgba(58, 82, 108, 0.3));
+	filter:
+		drop-shadow(0 -3rpx 6rpx rgba(255, 255, 255, 0.5))
+		drop-shadow(0 14rpx 26rpx rgba(48, 70, 96, 0.34));
 }
 /* 深色容器下的白天(暴雨压暗/手动深色)：压暗滤镜 + 投影合并，防止上一条把 is-dark 调色顶掉 */
 .is-dark .wfx.tone-day .wfx-cloud-body,
@@ -221,36 +223,50 @@ body[data-theme="dark"] .wfx-k-rain .wfx-p {
 	animation: wfxSnow 5.5s linear infinite;
 }
 
-/* ===== 雾 / 霾 ===== */
-@keyframes wfxDrift {
-	from {
-		transform: translate3d(-30%, 0, 0);
-	}
-	to {
-		transform: translate3d(110%, 0, 0);
-	}
+/* ===== 雾 / 霾：全屏薄霭 veil + 多层 feTurbulence 雾带（错速反向漂移，非匀质有纵深） ===== */
+@keyframes wfxFogDrift {
+	from { transform: translate3d(-12%, 0, 0); }
+	to { transform: translate3d(12%, -2%, 0); }
 }
+/* 薄霭：整屏越往下越浓，托起"空气里都是水汽"的氛围（很淡，不压内容对比度） */
+.wfx-k-fog::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(180deg, rgba(226, 233, 241, 0) 0%, rgba(223, 231, 240, 0.08) 50%, rgba(214, 224, 236, 0.18) 100%);
+}
+/* 雾带：feTurbulence 羽化云纹理（非匀质药丸），横铺、相邻带反向漂移 + 轻微上浮形变 */
 .wfx-k-fog .wfx-p {
 	position: absolute;
-	left: -40%;
-	width: 88%;
-	height: 140px;
-	border-radius: 999px;
-	background: rgba(255, 255, 255, 0.32);
-	filter: blur(28px);
-	animation: wfxDrift 18s linear infinite;
+	left: -25%;
+	width: 150%;
+	height: 150px;
+	background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc2MDAnIGhlaWdodD0nMTYwJz48ZGVmcz48ZmlsdGVyIGlkPSdmZycgeD0nLTIwJScgeT0nLTYwJScgd2lkdGg9JzE0MCUnIGhlaWdodD0nMjIwJSc+PGZlVHVyYnVsZW5jZSB0eXBlPSdmcmFjdGFsTm9pc2UnIGJhc2VGcmVxdWVuY3k9JzAuMDA2IDAuMDE0JyBudW1PY3RhdmVzPSc0JyBzZWVkPSczMycgcmVzdWx0PSduJy8+PGZlR2F1c3NpYW5CbHVyIGluPSdTb3VyY2VHcmFwaGljJyBzdGREZXZpYXRpb249JzE0JyByZXN1bHQ9J2InLz48ZmVEaXNwbGFjZW1lbnRNYXAgaW49J2InIGluMj0nbicgc2NhbGU9JzEzMCcvPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249JzYnLz48L2ZpbHRlcj48L2RlZnM+PGcgZmlsdGVyPSd1cmwoI2ZnKScgZmlsbD0nI2Y0ZjdmYic+PGVsbGlwc2UgY3g9JzMwMCcgY3k9JzkwJyByeD0nMjkwJyByeT0nMzAnLz48ZWxsaXBzZSBjeD0nMjEwJyBjeT0nODAnIHJ4PScxNjAnIHJ5PScyMicvPjxlbGxpcHNlIGN4PSc0MjAnIGN5PSc5Nicgcng9JzE3MCcgcnk9JzI0Jy8+PC9nPjwvc3ZnPg==");
+	background-repeat: no-repeat;
+	background-size: 100% 100%;
+	background-position: center;
+	animation: wfxFogDrift 26s ease-in-out infinite alternate;
+}
+.wfx-k-fog .wfx-p:nth-child(even) { animation-direction: alternate-reverse; }
+.is-dark .wfx-k-fog::before,
+body[data-theme="dark"] .wfx-k-fog::before {
+	background: linear-gradient(180deg, rgba(150, 160, 190, 0) 0%, rgba(120, 132, 165, 0.1) 50%, rgba(96, 108, 140, 0.2) 100%);
 }
 .is-dark .wfx-k-fog .wfx-p,
 body[data-theme="dark"] .wfx-k-fog .wfx-p {
-	background: rgba(150, 160, 190, 0.16);
+	filter: brightness(0.5) saturate(0.8) hue-rotate(190deg);
+	opacity: 0.7;
 }
-/* 霾/沙尘：雾带转土黄（真实霾天是暖黄灰调悬浮颗粒，不是蓝灰水汽） */
+/* 霾/沙尘：雾带转土黄（真实霾天是暖黄灰悬浮颗粒，不是蓝灰水汽） */
 .wfx.is-haze .wfx-p {
-	background: rgba(203, 178, 123, 0.34);
+	filter: sepia(0.5) saturate(1.5) brightness(0.98) hue-rotate(-12deg);
+}
+.wfx.is-haze.wfx-k-fog::before {
+	background: linear-gradient(180deg, rgba(206, 190, 150, 0) 0%, rgba(198, 178, 128, 0.12) 50%, rgba(186, 164, 112, 0.24) 100%);
 }
 .is-dark .wfx.is-haze .wfx-p,
 body[data-theme="dark"] .wfx.is-haze .wfx-p {
-	background: rgba(164, 146, 104, 0.18);
+	filter: sepia(0.5) saturate(1.1) brightness(0.55) hue-rotate(-12deg);
 }
 
 /* ===== 晴：顶部光晕呼吸；晨昏转暖 ===== */

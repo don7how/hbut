@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { View, Text, ScrollView } from "@tarojs/components";
+import { View, Text, ScrollView, Swiper, SwiperItem } from "@tarojs/components";
 import Taro, { useDidShow, usePullDownRefresh } from "@tarojs/taro";
 import { AtIcon } from "taro-ui";
 import { MaterialCommunityIcons } from "taro-icons";
 import SafeAreaView from "../../../components/SafeAreaView";
+import { getSafeArea } from "../../../service/safeArea";
 import Loading from "../../../components/Loading";
 import HeadStatus from "../../../components/HeadStatus";
 import weatherManager from "../../../service/weatherInfo";
@@ -12,6 +13,7 @@ import HourlyCurve from "./HourlyCurve";
 import MetricArt from "./MetricArt";
 import WeatherFX, { isHeavyRain, isHaze } from "./WeatherFX";
 import WxIcon from "../../../components/WxIcon";
+import useShare from "../../../utils/useShare";
 import "./index.scss";
 
 const WEEKDAY_NAMES = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
@@ -53,6 +55,16 @@ function clockOf(s) {
 	return "--";
 }
 
+/** 时刻字符串（"HH:mm" 或 ISO "…T05:30+08:00"）→ 当日分钟数；无法解析（空 / 极昼极夜 / 异常格式）→ null。
+ *  与 clockOf 同源解析：早先各场景函数内联的 toMin 只认 "HH:mm"，一旦接口回退到 ISO/带秒会算出 NaN，
+ *  使所有比较恒 false → skyPeriod 全程误判 night（白天也显示夜景），且极隐蔽（日出日落时刻照常显示）。 */
+function toMinutes(s) {
+	const hm = clockOf(s);
+	if (hm === "--") return null;
+	const [h, m] = hm.split(":").map(Number);
+	return h * 60 + m;
+}
+
 /** 紫外线指数 → 等级文字 */
 function uvLevelText(uv) {
 	if (uv == null) return "--";
@@ -85,37 +97,28 @@ function uvColor(uv) {
 
 /** 太阳是否已落山（日出前/日落后）——实时紫外线夜间归零用 */
 function isSunDown(sunrise, sunset) {
-	if (!sunrise || !sunset) return false;
-	const toMin = (s) => {
-		const [h, m] = String(s).split(":").map(Number);
-		return h * 60 + (m || 0);
-	};
+	const sr = toMinutes(sunrise);
+	const ss = toMinutes(sunset);
+	if (sr == null || ss == null) return false;
 	const now = new Date();
 	const cur = now.getHours() * 60 + now.getMinutes();
-	return cur < toMin(sunrise) || cur > toMin(sunset);
+	return cur < sr || cur > ss;
 }
 
 /** 是否在太阳正午（日出日落中点）之前——瓦片上午显示日出、之后显示日落 */
 function isBeforeSolarNoon(sunrise, sunset) {
-	if (!sunrise || !sunset) return new Date().getHours() < 12;
-	const toMin = (s) => {
-		const [h, m] = String(s).split(":").map(Number);
-		return h * 60 + (m || 0);
-	};
+	const sr = toMinutes(sunrise);
+	const ss = toMinutes(sunset);
+	if (sr == null || ss == null) return new Date().getHours() < 12;
 	const now = new Date();
-	return now.getHours() * 60 + now.getMinutes() < (toMin(sunrise) + toMin(sunset)) / 2;
+	return now.getHours() * 60 + now.getMinutes() < (sr + ss) / 2;
 }
 
 /** 当前时间在日出("HH:mm")~日落区间的进度 0~1（夜间钳到端点） */
 function sunProgress(sunrise, sunset) {
-	if (!sunrise || !sunset) return 0;
-	const toMin = (s) => {
-		const [h, m] = String(s).split(":").map(Number);
-		return h * 60 + (m || 0);
-	};
-	const a = toMin(sunrise);
-	const b = toMin(sunset);
-	if (!(b > a)) return 0;
+	const a = toMinutes(sunrise);
+	const b = toMinutes(sunset);
+	if (a == null || b == null || !(b > a)) return 0;
 	const now = new Date();
 	const cur = now.getHours() * 60 + now.getMinutes();
 	return Math.max(0, Math.min(1, (cur - a) / (b - a)));
@@ -123,20 +126,27 @@ function sunProgress(sunrise, sunset) {
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
-/** 当前时段：dawn(日出前后) / day / dusk(日落前后) / night */
+/** 当前时段：dawn(晨昏·晨) / day / dusk(晨昏·昏) / night。
+ *  晨昏窗口按武汉(≈30°N)真实光象取值：民用曙暮光(civil twilight)≈30min、金光(golden hour)≈40min。
+ *  暖光只发生在"太阳位于地平线之上"一侧，故 dawn 偏日出后、dusk 偏日落前，各自对事件镜像：
+ *    dawn = 日出前 30min(曙光暗蓝) ~ 日出后 40min(金光)
+ *    dusk = 日落前 40min(金光) ~ 日落后 30min(霞光转蓝调；30min 后天基本全黑 → night) */
 function skyPeriod(sunrise, sunset) {
-	if (!sunrise || !sunset) return "day";
-	const toMin = (s) => {
-		const [h, m] = String(s).split(":").map(Number);
-		return h * 60 + (m || 0);
-	};
 	const now = new Date();
 	const cur = now.getHours() * 60 + now.getMinutes();
-	const sr = toMin(sunrise);
-	const ss = toMin(sunset);
-	if (cur >= sr - 40 && cur <= sr + 40) return "dawn";
-	if (cur >= ss - 50 && cur <= ss + 30) return "dusk";
-	if (cur > sr + 40 && cur < ss - 50) return "day";
+	const sr = toMinutes(sunrise);
+	const ss = toMinutes(sunset);
+	// 缺日出日落（高纬极昼极夜 / 接口空字段 / 异常格式）：按时钟粗判昼夜晨昏，避免半夜误显白天场景
+	if (sr == null || ss == null) {
+		const h = now.getHours();
+		if (h >= 6 && h < 8) return "dawn";
+		if (h >= 8 && h < 18) return "day";
+		if (h >= 18 && h < 20) return "dusk";
+		return "night";
+	}
+	if (cur >= sr - 30 && cur <= sr + 40) return "dawn";
+	if (cur >= ss - 40 && cur <= ss + 30) return "dusk";
+	if (cur > sr + 40 && cur < ss - 40) return "day";
 	return "night";
 }
 
@@ -151,6 +161,18 @@ function skyKind(code) {
 	if (c >= 400 && c <= 499) return "snow";
 	if (c >= 500 && c <= 515) return isHaze(c) ? "haze" : "fog";
 	return "clear";
+}
+
+/** 天气大类/时段 → 景深云景变色档（挂 hc-* 类走 --dm 滤镜）；null=无云景（晴天/晴夜）。
+ *  口径与 skyClass 严格对齐：霞光(twilight 金)只给晴/多云的晨昏；雨雪雾霾阴的晨昏压暗灰(twilightdim，不染金)；
+ *  暴雨/雷任何时段都压顶乌云(白天 storm，晨昏 stormtwilight 云缝透残阳，夜里更黑 nightstorm)。 */
+function getCloudMood(kind, period, stormy) {
+	if (kind === "clear") return null; // 晴：无云景（仅天空 + 暖阳/星月）
+	if (stormy)
+		return period === "night" ? "nightstorm" : period === "dusk" || period === "dawn" ? "stormtwilight" : "storm"; // 大雨/雷：压顶乌云；晨昏乌云缝透暗暖残阳，夜里最黑
+	if (period === "night") return "nightdim"; // 夜间有云：暗蓝夜云
+	if (period === "dusk" || period === "dawn") return kind === "cloud" ? "twilight" : "twilightdim"; // 多云=逆光金边云；雨雪雾霾阴=压暗灰云（不染金）
+	return kind; // cloud/overcast/rain/snow/fog/haze
 }
 
 /* ===== 开发预览：强制天气场景（仅 dev 构建生效，生产构建恒为 null）=====
@@ -179,7 +201,7 @@ function skyKind(code) {
 
    物理规则：霞光(twilight)只出现在 晴/多云 的晨昏；雨雪雾霾阴的晨昏为压暗灰(twilight-dim)。
    rainDemo: true 时用演示数据强制显示"分钟级降水"柱状卡（真实无雨时预览 UI 用）。 */
-const FX_PREVIEW = process.env.NODE_ENV === "development" && null; // 预览时把 null 换成 { code, period, rainDemo }
+const FX_PREVIEW = process.env.NODE_ENV === "development" && null;
 
 /* 分钟级降水演示数据（rainDemo 用）：20 分钟后起雨、40 分钟处峰值、约 100 分钟处停 */
 const RAIN_DEMO = {
@@ -196,8 +218,43 @@ function rainBarH(p) {
 	return Math.max(10, Math.min(100, Math.round(Math.sqrt(p / 1.2) * 100)));
 }
 
+/** 和风预警等级色(severityColor 国标蓝黄橙红) → 展示色。
+ *  等级色用于左色条 / 图标 / 顶部色晕与「X色预警」标签；标题正文走玻璃卡已验证深色，保证对比度。
+ *  icon 浅色版加深到 on 白玻璃 ≥3:1，深色版提亮到 on #232740 ≥6:1（数值见 scss 注释）。 */
+function warnPalette(sc) {
+	switch (String(sc || "").toLowerCase()) {
+		case "red":
+			return { key: "red", cn: "红色", bar: "#e5484d", iconL: "#d92d20", iconD: "#ff8a8f", tagL: "#d92d20", tagD: "#ff8a8f" };
+		case "orange":
+			return { key: "orange", cn: "橙色", bar: "#f5820a", iconL: "#c96b06", iconD: "#ffa24d", tagL: "#c15f00", tagD: "#ffa24d" };
+		case "yellow":
+			return { key: "yellow", cn: "黄色", bar: "#e0a300", iconL: "#a67c00", iconD: "#f5c73e", tagL: "#8f6a00", tagD: "#f5c73e" };
+		case "blue":
+			return { key: "blue", cn: "蓝色", bar: "#2f80d9", iconL: "#2f74c0", iconD: "#7cbfff", tagL: "#2a68ad", tagD: "#7cbfff" };
+		case "green":
+			return { key: "green", cn: "绿色", bar: "#12b76a", iconL: "#0e9257", iconD: "#4fd99b", tagL: "#0e9257", tagD: "#4fd99b" };
+		case "white":
+		case "black":
+		default:
+			return { key: "gray", cn: "", bar: "#64748b", iconL: "#505b6d", iconD: "#a6b0c4", tagL: "#505b6d", tagD: "#a6b0c4" };
+	}
+}
+
+/* 开发预览：强制注入天气预警（仅 dev，生产恒为 null）。
+   预览四级配色 + 多条滑动用，把下方 WARN_PREVIEW 改成 WARN_DEMO 保存即可预览，看完置回 null。 */
+// eslint-disable-next-line no-unused-vars
+const WARN_DEMO = [
+	{ id: "d1", severityColor: "Red", typeName: "暴雨", title: "中央气象台发布暴雨红色预警[Ⅰ级/特别严重]", text: "预计未来3小时武汉市大部有50毫米以上降雨，局地伴有雷暴大风，请注意防范山洪与城市内涝。", sender: "中央气象台", pubTime: "2026-07-11T14:35+08:00" },
+	{ id: "d2", severityColor: "Orange", typeName: "雷电", title: "武汉中心气象台发布雷电橙色预警[Ⅱ级/严重]", text: "6小时内可能发生雷电活动，伴有短时强降水和8级以上大风，请做好防护，避免户外活动。", sender: "武汉中心气象台", pubTime: "2026-07-11T13:50+08:00" },
+	{ id: "d3", severityColor: "Yellow", typeName: "大风", title: "武汉中心气象台发布大风黄色预警[Ⅲ级/较重]", text: "预计未来12小时内平均风力可达6级以上，阵风8级，请加固易被吹动的搭建物。", sender: "武汉中心气象台", pubTime: "2026-07-11T12:10+08:00" },
+	{ id: "d4", severityColor: "Blue", typeName: "高温", title: "武汉中心气象台发布高温蓝色预警[Ⅳ级/一般]", text: "预计今日最高气温将升至35℃以上，请注意防暑降温，避免长时间户外作业。", sender: "武汉中心气象台", pubTime: "2026-07-11T10:00+08:00" },
+];
+const WARN_PREVIEW = process.env.NODE_ENV === "development" && null;
+
 export default function Weather() {
 	const { darkMode } = useTheme();
+	const safeArea = getSafeArea();
+	useShare({ title: "湖工天气 · 实时天气与灾害预警" });
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
 	const [area, setArea] = useState({ province: "--", city: "--", locality: "--" });
@@ -207,6 +264,8 @@ export default function Weather() {
 	const [minutely, setMinutely] = useState(null);
 	const [indices, setIndices] = useState(null);
 	const [air, setAir] = useState(null);
+	const [warnings, setWarnings] = useState(null);
+	const [warnIdx, setWarnIdx] = useState(0); // 多条预警横向 Swiper 的当前页
 	const [currentHour, setCurrentHour] = useState(new Date().getHours());
 	const [updateTime, setUpdateTime] = useState(null);
 	const firstLoadDone = useRef(false);
@@ -230,16 +289,28 @@ export default function Weather() {
 	// 大雨级白天天色也暗如傍晚（stormy → 深色风暴天空 + 内容进深色氛围）
 	const stormy = kind === "rain" && isHeavyRain(fxCode);
 	let skyClass = "";
-	if (period === "dusk" || period === "dawn")
+	// 暴雨/雷：任何时段天昏地暗（优先于时段判断）；晨昏取暮色乌云(storm-twilight，云缝透残阳)，夜里最黑
+	if (stormy)
+		skyClass =
+			period === "night" ? "night-storm" : period === "dusk" || period === "dawn" ? "storm-twilight" : "day-storm";
+	else if (period === "dusk" || period === "dawn")
 		skyClass = kind === "clear" || kind === "cloud" ? "twilight" : "twilight-dim";
 	else if (period === "night") skyClass = kind === "clear" ? "night-clear" : "night-dim";
-	else if (stormy) skyClass = "day-storm";
-	else if (kind === "rain" || kind === "fog" || kind === "overcast") skyClass = "day-wet";
+	else if (kind === "overcast") skyClass = "day-overcast"; // 阴 → 灰蓝景深天空
+	else if (kind === "rain") skyClass = "day-wet";
+	else if (kind === "fog") skyClass = "day-fog"; // 雾从 day-wet 拆出（更灰更亮）
 	else if (kind === "haze") skyClass = "day-haze";
 	else if (kind === "cloud") skyClass = "day-cloud";
 	else if (kind === "snow") skyClass = "day-snow";
+	else skyClass = "day-clear"; // 晴 → 深蓝景深天空（原用全局渐变）
 	const forceDark = !darkMode && (period !== "day" || stormy);
 	const uiDark = darkMode || forceDark;
+	// ===== 全场景景深化（复刻 MIUI 参考，用户要求所有天气）=====
+	// 沉浸式布局(内容延伸到状态栏后方 + header 悬浮) + 冷白细字，对所有天气生效。
+	// 有云的天气渲染 hero 内绑定云景(随数字一起滚动)，按天气大类/时段变色变暗(cloudMood 挂 hc-* 类)；晴/晴夜无云景。
+	const heroImmersive = true;
+	const cloudMood = getCloudMood(kind, period, stormy); // null | cloud/overcast/rain/storm/snow/fog/haze/twilight/nightdim
+	const heroNumDark = false; // 全场景冷白数字（各天空已压深顶部保对比）
 
 	// 晴夜星空（稳定伪随机，避免重渲染跳变）
 	const stars = useMemo(() => {
@@ -272,6 +343,7 @@ export default function Weather() {
 		setMinutely(weatherManager.getMinutely());
 		setIndices(weatherManager.getIndices());
 		setAir(weatherManager.getAirQuality());
+		setWarnings(weatherManager.getWarnings());
 		setCurrentHour(new Date().getHours());
 		setUpdateTime(weatherManager.getCachedTime());
 	};
@@ -371,10 +443,12 @@ export default function Weather() {
 	// 风向罗盘：箭头指向风的去向（气象风向为来向，+180°）
 	const windRotate =
 		current?.windDirection != null ? (current.windDirection + 180) % 360 : 0;
+	// 天气灾害预警（dev 预览优先），置于英雄区正下方——最醒目
+	const displayWarnings = WARN_PREVIEW || warnings;
 
 	return (
-		<SafeAreaView className={forceDark ? "is-dark" : ""}>
-			{/* 时段天空背景（黄昏夕阳 / 夜空星光 / 阴雨灰蓝），无对应场景时沿用全局渐变 */}
+		<SafeAreaView className={forceDark ? "is-dark" : ""} immersiveTop={heroImmersive} edgeToEdge={heroImmersive}>
+			{/* 时段天空背景（晴/晴夜/多云/阴/雨/暴雨/雪/雾/霾/晨昏），全场景景深化后各天空已压深顶部托冷白字 */}
 			{skyClass !== "" && (
 				<View className={`wx-sky wx-sky-${skyClass}`}>
 					{stars.map((s) => (
@@ -383,7 +457,15 @@ export default function Weather() {
 				</View>
 			)}
 
-			<View className="uniform-page-header">
+			{/* 沉浸式：header 悬浮覆盖在英雄区云景之上、避开系统状态栏（内容延伸到屏顶） */}
+			<View
+				className="uniform-page-header"
+				style={
+					heroImmersive
+						? { position: "fixed", top: `${safeArea.top}px`, left: 0, right: 0, zIndex: 20, padding: "0 12px" }
+						: undefined
+				}
+			>
 				<AtIcon
 					value="arrow-left"
 					color="#ffffff"
@@ -392,18 +474,56 @@ export default function Weather() {
 				<HeadStatus text="天气" />
 			</View>
 
-			{/* 天气氛围特效层（雨/雪/雾/云/晴晕，随实时天气与时段切换） */}
-			<WeatherFX code={fxCode} period={period} />
+			{/* 天气氛围层：有云的天气用 hero 内绑定云景，WeatherFX 只出降水/闪电/雾带/晕光(noClouds)；
+			    多云/阴无降水故不渲染 WeatherFX（避免双云）；晴天 WeatherFX 出暖阳晕、晴夜出星（星见 wx-star） */}
+			{kind !== "cloud" && kind !== "overcast" && (
+				<WeatherFX code={fxCode} period={period} noClouds={!!cloudMood} />
+			)}
 
 			{/* enableFlex：webview 模式下让 .weather-page 的 flex 布局显式生效（消 devtools 告警） */}
 			<ScrollView scrollY enableFlex className="weather-page">
 				{/* ===== 英雄区：无容器，直接落在渐变上 ===== */}
-				<View className="wx-hero wx-anim-0">
+				<View
+						className={`wx-hero wx-anim-0${heroImmersive ? " wx-hero-depth" : ""}${
+							cloudMood ? ` hc-${cloudMood}` : ""
+						}`}
+						style={heroImmersive ? { paddingTop: `${safeArea.top + 40}px` } : undefined}
+					>
+						{/* 景深云景：背景云容器(z0，数字后)——与数字同在 hero 内、随页面滚动一起上移(绑定温度)；按 cloudMood 变色 */}
+						{cloudMood && (
+							<View className="wx-hc-bg">
+								<View className="wx-hc wx-hc-top1" />
+								<View className="wx-hc wx-hc-top2" />
+								<View className="wx-hc wx-hc-midl" />
+								<View className="wx-hc wx-hc-midr" />
+								<View className="wx-hc wx-hc-midc" />
+								<View className="wx-hc wx-hc-low" />
+							</View>
+						)}
 					<Text className="wx-hero-location">{locationText || "--"}</Text>
-					<Text className="wx-hero-temp">
-						{current?.temperature != null ? Math.round(current.temperature) : "--"}°
-					</Text>
-					<View className="wx-hero-meta">
+					<View className="wx-hero-temp-wrap">
+						{/* 景深场景(白天多云/阴)云都在上方两个固定层(背景+前景遮挡)，数字盒只放数字；
+						    其余天气沿用原英雄云：后云 / 前云(遮下缘) / 云缕 */}
+						{/* 云在上方 hero 内绑定容器，数字盒只放数字 */}
+						<Text className="wx-hero-temp">
+							{current?.temperature != null ? Math.round(current.temperature) : "--"}
+							<Text className="wx-hero-deg">°</Text>
+						</Text>
+						{false && (
+							<>
+								<View className="wx-temp-cloud" />
+								<View className="wx-temp-wisp" />
+							</>
+						)}
+					</View>
+					{/* 景深云景：前景遮挡云容器(z2，数字前)——厚云半透明掠过数字上/中下部形成前后遮挡，随数字一起滚动 */}
+						{cloudMood && (
+							<View className="wx-hc-front">
+								<View className="wx-hc wx-hc-dmain" />
+								<View className="wx-hc wx-hc-dtop" />
+							</View>
+						)}
+						<View className="wx-hero-meta">
 						<Text className="wx-hero-desc">{current?.weatherDescription || "--"}</Text>
 						<Text className="wx-hero-hilo">
 							最高 {today.tempMax != null ? Math.round(today.tempMax) : "--"}° 最低{" "}
@@ -419,6 +539,57 @@ export default function Weather() {
 						</View>
 					) : null}
 				</View>
+
+				{/* ===== 天气灾害预警（英雄区正下方，最醒目；毛玻璃高卡，多条横向滑动） ===== */}
+				{displayWarnings && displayWarnings.length > 0 && (
+					<View className="wx-warnings wx-anim-0">
+						<Swiper
+							className="wx-warn-swiper"
+							current={warnIdx}
+							circular={displayWarnings.length > 1}
+							onChange={(e) => setWarnIdx(e.detail.current)}
+						>
+							{displayWarnings.map((w) => {
+								const p = warnPalette(w.severityColor);
+								const iconColor = uiDark ? p.iconD : p.iconL;
+								const tagColor = uiDark ? p.tagD : p.tagL;
+								const src = [w.sender, w.pubTime ? `${clockOf(w.pubTime)} 发布` : ""]
+									.filter(Boolean)
+									.join(" · ");
+								return (
+									<SwiperItem key={w.id}>
+										<View className="wx-warn wx-card">
+											<View className="wx-warn-bar" style={{ background: p.bar }} />
+											<View className="wx-warn-head">
+												<MaterialCommunityIcons name="alert" size={30} color={iconColor} />
+												<Text className="wx-warn-type">
+													{w.typeName ? `${w.typeName}预警` : w.title}
+												</Text>
+												{p.cn ? (
+													<Text className="wx-warn-tag" style={{ color: tagColor, borderColor: tagColor }}>
+														{p.cn}
+													</Text>
+												) : null}
+											</View>
+											<Text className="wx-warn-text">{w.text || w.title}</Text>
+											{src ? <Text className="wx-warn-src">{src}</Text> : null}
+										</View>
+									</SwiperItem>
+								);
+							})}
+						</Swiper>
+						{displayWarnings.length > 1 && (
+							<View className="wx-warn-dots">
+								{displayWarnings.map((w, i) => (
+									<View
+										key={w.id}
+										className={`wx-warn-dot ${i === warnIdx ? "is-active" : ""}`}
+									/>
+								))}
+							</View>
+						)}
+					</View>
+				)}
 
 				{/* ===== 分钟级降水（未来 2 小时 / 5 分钟一柱，仅将有降水时出现） ===== */}
 				{rainChart && (
@@ -593,7 +764,7 @@ export default function Weather() {
 									className="wx-compass-needle"
 									style={{ transform: `rotate(${windRotate}deg)` }}
 								>
-									<MaterialCommunityIcons name="navigation" size={40} color={uiDark ? "#7cbfff" : "#2e7fd6"} />
+									<View className="wx-compass-arrow" />
 								</View>
 							</View>
 						</View>

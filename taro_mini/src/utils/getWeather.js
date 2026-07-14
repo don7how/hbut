@@ -9,6 +9,17 @@ import runtimeLogger from "./runtimeLogger";
 // 生活指数类型：穿衣/运动/感冒/紫外线/舒适度/晾晒（学生高频场景）
 const INDICES_TYPES = "3,1,9,5,8,14";
 
+// 和风预警严重度排序（多条预警时最紧要的排最前）
+const SEVERITY_RANK = {
+	Extreme: 5,
+	Severe: 4,
+	Moderate: 3,
+	Minor: 2,
+	Standard: 1,
+	Unknown: 0,
+	None: 0,
+};
+
 const num = (v) => {
 	const n = Number(v);
 	return Number.isNaN(n) ? null : n;
@@ -36,13 +47,14 @@ async function fetchAll(latitude, longitude, token) {
 	const lon = Number(longitude).toFixed(2);
 	const loc = `${lon},${lat}`;
 
-	const [nowR, hourlyR, dailyR, minutelyR, indicesR, airR] = await Promise.allSettled([
+	const [nowR, hourlyR, dailyR, minutelyR, indicesR, airR, warningR] = await Promise.allSettled([
 		qwGet(`/v7/weather/now?location=${loc}&lang=zh`, token),
 		qwGet(`/v7/weather/24h?location=${loc}&lang=zh`, token),
 		qwGet(`/v7/weather/15d?location=${loc}&lang=zh`, token),
 		qwGet(`/v7/minutely/5m?location=${loc}&lang=zh`, token),
 		qwGet(`/v7/indices/1d?type=${INDICES_TYPES}&location=${loc}&lang=zh`, token),
 		qwGet(`/airquality/v1/current/${lat}/${lon}?lang=zh`, token),
+		qwGet(`/v7/warning/now?location=${loc}&lang=zh`, token),
 	]);
 
 	// 主体三项必须成功
@@ -97,6 +109,29 @@ async function fetchAll(latitude, longitude, token) {
 		}
 	}
 
+	// 天气灾害预警：正式生效(active/update)的才展示，已解除(cancel)的丢弃；
+	// 按严重度降序，最紧要的排最前。severityColor 是国标预警色(Blue/Yellow/Orange/Red…)。
+	let warnings = null;
+	if (warningR.status === "fulfilled" && warningR.value.code === "200") {
+		const list = Array.isArray(warningR.value.warning) ? warningR.value.warning : [];
+		const cleaned = list
+			.filter((w) => w && String(w.status || "").toLowerCase() !== "cancel")
+			.map((w) => ({
+				id: w.id,
+				title: w.title || "",
+				text: w.text || "",
+				typeName: w.typeName || "",
+				severity: w.severity || "",
+				severityColor: w.severityColor || "",
+				sender: w.sender || "",
+				pubTime: w.pubTime || "",
+				startTime: w.startTime || "",
+				endTime: w.endTime || "",
+			}))
+			.sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity]);
+		if (cleaned.length) warnings = cleaned;
+	}
+
 	return {
 		current: {
 			time: now.obsTime,
@@ -138,6 +173,7 @@ async function fetchAll(latitude, longitude, token) {
 		minutely,
 		indices,
 		air,
+		warnings,
 	};
 }
 
