@@ -1,34 +1,28 @@
+import { createElement } from "react";
 import Taro, { useLaunch } from "@tarojs/taro";
-import "./app.css"; // 含和风天气图标子集字体（.qi-*，首页 chip 与天气分包共用）
+import "./app.css";
 import "taro-ui/lib/style/index.scss";
+import "taro-icons/scss/MaterialCommunityIcons.scss";
 import runtimeLogger from "./utils/runtimeLogger";
 import { ThemeProvider } from "./utils/theme";
-import "taro-icons/scss/MaterialCommunityIcons.scss";
+import { CLOUD } from "./config/api";
 
 function App({ children }) {
 	useLaunch(async () => {
 		runtimeLogger.info("App", `应用启动 (${process.env.TARO_ENV || "unknown"})`);
-
-		// 微信自带小程序更新：冷启动异步下载新版本包，就绪后提示重启生效
-		if (process.env.TARO_ENV === "weapp" && Taro.canIUse("getUpdateManager")) {
-			const updateManager = Taro.getUpdateManager();
-			updateManager.onUpdateReady(() => {
-				Taro.showModal({
-					title: "更新提示",
-					content: "新版本已经准备好，是否重启应用？",
-					confirmText: "立即重启",
-					cancelText: "稍后",
-					success: (res) => {
-						if (res.confirm) updateManager.applyUpdate();
-					},
-				});
-			});
-			updateManager.onUpdateFailed(() => {
-				runtimeLogger.warn("App", "新版本下载失败，将在下次冷启动重试");
-			});
+		// 配置了微信云托管环境才初始化云能力（callContainer 调后端的前提）
+		if (CLOUD && CLOUD.env) {
+			try {
+				Taro.cloud.init();
+			} catch (e) {
+				runtimeLogger.warn("App", "云能力初始化失败", e);
+			}
 		}
 	});
-	return <ThemeProvider>{children}</ThemeProvider>;
+
+	// 与 app.js 保持一致：weapp 端同样需要 ThemeProvider，否则 useTheme 只拿到默认空实现。
+	// 注意：weapp 构建管线不转译 .js 入口里的 JSX，这里必须用 createElement。
+	return createElement(ThemeProvider, null, children);
 }
 
 export default App;

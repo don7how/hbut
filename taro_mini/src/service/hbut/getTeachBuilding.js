@@ -10,7 +10,6 @@ import { isMockMode, mockTeachBuilding, mockTeachBuildingCategory } from "./mock
 const CACHE_KEY_BUILDING = "TeachBuilding";
 const CACHE_KEY_CATEGORY = "TeachBuildingCategory";
 
-const IS_H5 = process.env.TARO_ENV === "h5";
 const API_PATH = "/admin/system/jxzy/jsxx/queryForXsd";
 
 // 模块级：去重并发请求
@@ -25,20 +24,12 @@ function _fetchHtml(forceRefresh) {
 			Referer: "https://jwxt.hbut.edu.cn",
 			Origin: "https://jwxt.hbut.edu.cn",
 		},
-		withCredentials: true,
 		responseType: "text",
 	};
 
 	_pendingRequest = (async () => {
-		if (IS_H5) {
-			// H5 用 fetch 绕过 taro-axios-adapter 响应体丢失问题
-			const resp = await fetch(`/hbut${API_PATH}`,loginConfig);
-			return await resp.text();
-		} else {
-			// 微信小程序用 hbutRequest（Taro.request 正常工作且管理 cookie）
-			const response = await hbutRequest.get(API_PATH,loginConfig);
-			return response.data;
-		}
+		const response = await hbutRequest.get(API_PATH, loginConfig);
+		return response.data;
 	})();
 
 	_pendingRequest.finally(() => {

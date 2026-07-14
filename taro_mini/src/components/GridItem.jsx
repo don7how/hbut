@@ -35,10 +35,6 @@ export default function GridItem({
 
     // 跳转到其他小程序（微信会弹系统确认框）
     if (appId && !developing) {
-      if (process.env.TARO_ENV !== "weapp") {
-        Taro.showToast({ title: "请在微信小程序中使用", icon: "none" });
-        return;
-      }
       try {
         await Taro.navigateToMiniProgram({ appId });
       } catch (error) {

@@ -1,7 +1,8 @@
+import { memo } from "react";
 import { View, Text } from "@tarojs/components";
 import "./CourseGrid.css";
 
-export default function CourseGrid({ gridCourses, rowCount = 1, onCardClick }) {
+function CourseGrid({ gridCourses, rowCount = 1, onCardClick }) {
 	const safeCourses = gridCourses || [];
 
 	// 1. 生成所有空白单元格（7列 x rowCount行）
@@ -37,17 +38,7 @@ export default function CourseGrid({ gridCourses, rowCount = 1, onCardClick }) {
 		</View>
 	));
 
-	return process.env.TARO_ENV === "h5" ? (
-		<View
-			className="course-grid-container"
-			style={{
-				gridTemplateColumns: "repeat(8, 1fr)",
-			}}
-		>
-			{allCells}
-			{cards}
-		</View>
-	) : (
+	return (
 		<View
 			className="course-grid-container"
 			style={{
@@ -59,3 +50,6 @@ export default function CourseGrid({ gridCourses, rowCount = 1, onCardClick }) {
 		</View>
 	);
 }
+
+// 数据不变时跳过重渲染：翻页只改 currentIndex，已挂载的相邻周网格无需 reconcile
+export default memo(CourseGrid);

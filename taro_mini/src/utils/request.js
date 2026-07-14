@@ -175,21 +175,14 @@ function createCloudContainerRequest(env, service) {
 
 // 为不同后端创建独立的 Cookie 管理器实例（模块级，可供外部清除）
 export const hbutCookies = new CookiesManager('hbut')
-export const opendiffCookies = new CookiesManager('opendiff')
-export const giteeCookies = new CookiesManager('gitee')
 export const backendCookies = new CookiesManager('backend')
 const defaultCookies = new CookiesManager('')
 
 // 为 hbut 后端创建实例，使用 'hbut' 前缀。guardSession：查询被弹回登录页 = 掉线 → 自动跳登录。
 export const hbutRequest = createRequest(API_BASE.hbut, hbutCookies, { guardSession: true })
-// CAS 认证服务器实例：刻意复用 hbutCookies —— 这样跟随 ticket 跳回 jwxt 时，
-// jwxt 下发的会话 Cookie 会落进同一个罐子，后续 hbutRequest 直接就是登录态。
-export const authRequest = createRequest(API_BASE.auth, hbutCookies, { guardSession: true })
-// 我们自己的 CAS 登录中转后端（weapp 走这里绕过微信UA限制）
+// 我们自己的 CAS 登录中转后端（绕过微信UA限制）
 // 填了云托管 env → 走 callContainer（免备案）；否则走 http(本地 localhost 调试)。
 export const backendRequest = (CLOUD && CLOUD.env)
   ? createCloudContainerRequest(CLOUD.env, CLOUD.service)
   : createRequest(API_BASE.backend, backendCookies)
-export const opendiffRequest = createRequest(API_BASE.opendiff, opendiffCookies)
-export const giteeRequest = createRequest(API_BASE.gitee, giteeCookies)
 export default createRequest('', defaultCookies)

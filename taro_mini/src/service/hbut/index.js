@@ -1,5 +1,5 @@
 /** 湖北工业大学教务 API 统一导出 */
-export { auth, getCasCaptcha, initCasSession } from './auth';
+export { auth, getCasCaptcha } from './auth';
 export { getAllSchedule }    from './AllSchedule';
 export { getAllWeek }        from './GetAllWeek';
 export { getCredits }        from './QueryCredit';

@@ -10,7 +10,7 @@
 [![Taro](https://img.shields.io/badge/Taro-4.2-0000d2.svg)](https://github.com/NervJS/taro)
 [![React](https://img.shields.io/badge/React-18-61dafb.svg)](https://react.dev/)
 [![Java](https://img.shields.io/badge/JDK-17-e76f00.svg)](https://adoptium.net/)
-[![Platform](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-%E5%BE%AE%E4%BF%A1%E5%B0%8F%E7%A8%8B%E5%BA%8F%20%7C%20H5-07c160.svg)](#快速开始)
+[![Platform](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-%E5%BE%AE%E4%BF%A1%E5%B0%8F%E7%A8%8B%E5%BA%8F-07c160.svg)](#快速开始)
 <div align="center">
 <img src="./docs/logo.png" width="150" alt="咪昵早八课序" />
 </div>
@@ -34,13 +34,13 @@
 
 ```
 hbut/
-├── taro_mini/                 # 前端：Taro 4.2 + React 18（微信小程序 / H5 双端）
+├── taro_mini/                 # 前端：Taro 4.2 + React 18（微信小程序）
 │   ├── src/
 │   │   ├── pages/             # 主包：首页 / 课程表 / 我的
 │   │   ├── modules/pages/     # 分包：登录、考试、排名、空教室、学籍、办事导航、天气、设置、反馈、运行日志
 │   │   ├── service/hbut/      # 教务系统 API 封装（成绩 / 课表 / 考试 / 学期周次 …）
-│   │   ├── utils/             # 双端请求、Cookie、缓存、登录加密、凭据存储等
-│   │   └── config/api.js      # 各环境 API 地址与微信云托管配置
+│   │   ├── utils/             # 请求、Cookie、缓存、登录加密、凭据存储等
+│   │   └── config/api.js      # API 地址与微信云托管配置
 │   └── ...
 ├── server/                    # 后端：CAS 登录中转（零依赖 Java 17，含 Dockerfile）
 ├── Login.java / Grades.java / Json.java   # 最早验证 CAS 流程的本地脚本（存档）
@@ -51,11 +51,10 @@ hbut/
 
 ## 🏗 架构与数据流
 
-微信小程序的 `wx.request` 无法修改 User-Agent，而学校统一认证服务器会拦截微信 UA，因此小程序端登录需经过一个轻量中转后端；**登录之外的全部查询都由用户设备直连学校服务器**：
+微信小程序的 `wx.request` 无法修改 User-Agent，而学校统一认证服务器会拦截微信 UA，因此登录需经过一个轻量中转后端；**登录之外的全部查询都由用户设备直连学校服务器**：
 
-1. **登录（仅小程序端）**：小程序 → 自建中转后端 →（以 PC 浏览器身份）`auth.hbut.edu.cn` 完成 CAS 认证 → 后端拿到一次性 ticket **不消费**，原样返还小程序；
-2. **业务查询**：小程序用 ticket 在**用户设备本机**兑换教务会话，之后成绩 / 课表 / 考试等请求全部为 `用户设备 ⇄ jwxt.hbut.edu.cn` 直连，不经过任何自建或第三方服务器（对学校风控也更友好）；
-3. **H5 端**：浏览器直连统一认证与教务系统，无需中转（开发期由 Vite 代理解决跨域）。
+1. **登录**：小程序 → 自建中转后端 →（以 PC 浏览器身份）`auth.hbut.edu.cn` 完成 CAS 认证 → 后端拿到一次性 ticket **不消费**，原样返还小程序；
+2. **业务查询**：小程序用 ticket 在**用户设备本机**兑换教务会话，之后成绩 / 课表 / 考试等请求全部为 `用户设备 ⇄ jwxt.hbut.edu.cn` 直连，不经过任何自建或第三方服务器（对学校风控也更友好）。
 
 中转后端为零依赖纯 Java（JDK 自带 `HttpServer` + `javax.crypto`）：凭据不落盘、会话内存态 5 分钟过期、按学号限频（每小时 10 次）防止把账号刷到锁定。部署于**微信云托管**，小程序经 `wx.cloud.callContainer` 调用——免备案、免配置合法域名。
 
@@ -72,7 +71,6 @@ cp .env.example taro_mini/.env.production
 cd taro_mini
 npm install              # 依赖冲突时：npm install --legacy-peer-deps
 npm run dev:weapp        # 微信小程序（用微信开发者工具打开 taro_mini/dist）
-npm run dev:h5           # H5
 ```
 
 ### 后端（本地调试）

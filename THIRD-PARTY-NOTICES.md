@@ -39,15 +39,9 @@ SOFTWARE.
 | React / React DOM | MIT | https://github.com/facebook/react |
 | Taro UI（`taro-ui`） | MIT | https://github.com/NervJS/taro-ui |
 | taro-icons | MIT | https://github.com/Jeepeng/taro-icons |
-| axios | MIT | https://github.com/axios/axios |
-| axios-taro-adapter | MIT | https://github.com/SpringHgui/axios-taro-adapter |
-| taro-axios-adapter | MIT | https://www.npmjs.com/package/taro-axios-adapter |
-| jsencrypt | MIT | https://github.com/travist/jsencrypt |
 | wx-jsencrypt | ISC | https://github.com/muumlover/jsencrypt |
 | crypto-js | MIT | https://github.com/brix/crypto-js |
-| CloudBase JS SDK（`@cloudbase/js-sdk`） | Apache-2.0 | https://github.com/TencentCloudBase/cloudbase-js-sdk |
 | @babel/runtime | MIT | https://github.com/babel/babel |
-| Rollup | MIT | https://github.com/rollup/rollup |
 
 ## 3. 主要开发依赖
 

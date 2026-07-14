@@ -18,7 +18,6 @@
 ### 自测清单
 
 - [ ] 微信小程序端已验证（`npm run dev:weapp`）
-- [ ] H5 端已验证（`npm run dev:h5`，如涉及双端逻辑）
 - [ ] Lint 通过（提交时 husky 自动检查）
 - [ ] Commit 信息符合 Conventional Commits
 - [ ] 未包含任何敏感信息（AppID 密钥、`.env`、真实学号 / 密码 / 成绩）

@@ -18,48 +18,29 @@ function getStoredDarkMode() {
 }
 
 export function ThemeProvider({ children }) {
-  const [darkMode, setDarkMode] = useState(() => {
-    const stored = getStoredDarkMode();
-    console.log("[ThemeProvider] init darkMode from storage:", stored);
-    return stored;
-  });
+  const [darkMode, setDarkMode] = useState(getStoredDarkMode);
 
   const toggleDarkMode = useCallback((value) => {
-    console.log("[ThemeProvider] toggleDarkMode called, value:", value, "type:", typeof value);
     try {
       setDarkMode(value);
       Taro.setStorageSync(STORAGE_KEY, value);
-      console.log("[ThemeProvider] storage saved, darkMode set to:", value);
-      if (process.env.TARO_ENV === "h5") {
-        document.body.setAttribute("data-theme", value ? "dark" : "light");
-        console.log("[ThemeProvider] H5 body data-theme set to:", value ? "dark" : "light");
-      }
-      if (process.env.TARO_ENV === "weapp") {
-        Taro.setNavigationBarColor({
-          frontColor: value ? "#ffffff" : "#000000",
-          backgroundColor: value ? "#1a1d2e" : "#ffffff",
-        });
-        Taro.setBackgroundColor({
-          backgroundColor: value ? "#1a1d2e" : "#ffffff",
-        });
-        console.log("[ThemeProvider] WeApp nav/background updated");
-      }
+      Taro.setNavigationBarColor({
+        frontColor: value ? "#ffffff" : "#000000",
+        backgroundColor: value ? "#1a1d2e" : "#ffffff",
+      });
+      Taro.setBackgroundColor({
+        backgroundColor: value ? "#1a1d2e" : "#ffffff",
+      });
     } catch (e) {
       console.error("[ThemeProvider] toggleDarkMode error:", e);
     }
   }, []);
 
   useEffect(() => {
-    console.log("[ThemeProvider] mount, darkMode:", darkMode);
     if (darkMode) {
-      console.log("[ThemeProvider] applying dark mode on mount");
       toggleDarkMode(true);
     }
   }, []);
-
-  useEffect(() => {
-    console.log("[ThemeProvider] darkMode state changed to:", darkMode);
-  }, [darkMode]);
 
   return (
     <ThemeContext.Provider value={{ darkMode, toggleDarkMode }}>
