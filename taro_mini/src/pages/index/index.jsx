@@ -6,7 +6,6 @@ import SafeAreaView from "../../components/SafeAreaView";
 import HeadStatus from "../../components/HeadStatus";
 import IndexSwiper from "../../components/IndexSwiper";
 import GridContainer from "../../components/GridContainer";
-import WhatsNew from "../../components/WhatsNew";
 import WxIcon from "../../components/WxIcon";
 import weatherManager from "../../service/weatherInfo";
 import { getBanner } from "../../service";
@@ -92,9 +91,6 @@ export default function Index() {
 
 			<IndexSwiper bannerList={bannerList} />
 			<GridContainer />
-
-			{/* 更新公告：新版本首次打开弹一次（须在 SafeAreaView 内，深色 token 靠祖先链生效） */}
-			<WhatsNew />
 		</SafeAreaView>
 	);
 }
