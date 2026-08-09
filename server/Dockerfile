@@ -13,6 +13,8 @@ WORKDIR /app
 
 # 只拷源码，在镜像内编译（不依赖本地 .class，避免 JDK 版本不一致）
 COPY Server.java Json.java ./
+# 备案落地页：根路径由 Server 返回（见 handleRoot）
+COPY index.html ./
 RUN javac -encoding UTF-8 Server.java Json.java
 
 # 微信云托管默认监听端口为 80。Server 会优先读环境变量 PORT。

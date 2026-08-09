@@ -6,6 +6,7 @@ import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.Signature;
 import java.security.spec.PKCS8EncodedKeySpec;
+import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.regex.*;
@@ -88,8 +89,9 @@ public class Server {
         server.createContext("/api/cas/login", Server::handleLogin);
         server.createContext("/api/weather/jwt", Server::handleWeatherJwt);
         server.createContext("/health", ex -> respond(ex, 200, "{\"ok\":true}"));
-        // 根路径：供云托管健康检查（默认探测 "/"）。返回 200 即视为存活。
-        server.createContext("/", ex -> respond(ex, 200, "{\"ok\":true,\"service\":\"hbut-cas\"}"));
+        // 根路径：优先返回备案落地页 index.html（云托管绑定自定义域名后对外展示），
+        // 文件缺失时退回 JSON，云托管健康检查探测 "/" 仍返回 200。
+        server.createContext("/", Server::handleRoot);
         server.setExecutor(Executors.newFixedThreadPool(16));
         server.start();
         System.out.println("✅ CAS 中转后端已启动: http://localhost:" + port);
@@ -101,6 +103,22 @@ public class Server {
             long now = System.currentTimeMillis();
             SESSIONS.entrySet().removeIf(e -> now - e.getValue().ts > 5 * 60 * 1000);
         }, 1, 1, TimeUnit.MINUTES);
+    }
+
+    // ---------- 根路径（备案落地页） ----------
+    static void handleRoot(HttpExchange ex) throws IOException {
+        if (cors(ex)) return;
+        File idx = new File("index.html");
+        if (idx.isFile()) {
+            byte[] html = Files.readAllBytes(idx.toPath());
+            Headers h = ex.getResponseHeaders();
+            h.set("Content-Type", "text/html; charset=UTF-8");
+            h.set("Access-Control-Allow-Origin", "*");
+            ex.sendResponseHeaders(200, html.length);
+            try (OutputStream os = ex.getResponseBody()) { os.write(html); }
+        } else {
+            respond(ex, 200, "{\"ok\":true,\"service\":\"hbut-cas\"}");
+        }
     }
 
     // ---------- 接口 ----------

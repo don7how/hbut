@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="porwechat">
+<title>porwechat</title>
+<style>
+  :root {
+    --text: #2c3e50;
+    --text-muted: #8a94a6;
+    --bg: #f7f8fa;
+    --divider: #e4e7ec;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    -webkit-text-size-adjust: 100%;
+  }
+  main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  main .brand {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  footer {
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    text-align: center;
+  }
+  footer .icp {
+    display: inline-block;
+    font-size: 13px;
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  footer .icp:visited { color: var(--text-muted); }
+  footer .icp:hover { color: var(--text); }
+</style>
+</head>
+<body>
+  <main>
+    <div class="brand">porwechat</div>
+  </main>
+  <footer>
+    <!-- 备案号：网站底部中央，链接工信部备案管理系统（《非经营性互联网信息服务备案管理办法》第十三条） -->
+    <a class="icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">粤ICP备2026090595号</a>
+  </footer>
+</body>
+</html>
