@@ -12,6 +12,7 @@ import "./styles/mdi-subset.scss";
 import runtimeLogger from "./utils/runtimeLogger";
 import { ThemeProvider } from "./utils/theme";
 import { CLOUD } from "./config/api";
+import { getNotice } from "./service/notice";
 
 function App({ children }) {
 	useLaunch(() => {
@@ -25,6 +26,18 @@ function App({ children }) {
 				runtimeLogger.warn("App", "云能力初始化失败", e);
 			}
 		}
+
+		// 后端公告：每次冷启动拉一次，有公告则弹窗（改后端 notice.json 即可换内容，无需发版）
+		getNotice().then((notice) => {
+			if (notice && notice.title && notice.content) {
+				Taro.showModal({
+					title: notice.title,
+					content: notice.content,
+					showCancel: false,
+					confirmText: "知道了",
+				});
+			}
+		});
 
 		// 微信自带小程序更新：冷启动异步下载新版本包，就绪后提示重启生效
 		if (Taro.canIUse("getUpdateManager")) {

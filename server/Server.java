@@ -91,6 +91,7 @@ public class Server {
         server.createContext("/api/cas/init", Server::handleInit);
         server.createContext("/api/cas/login", Server::handleLogin);
         server.createContext("/api/weather/jwt", Server::handleWeatherJwt);
+        server.createContext("/api/notice", Server::handleNotice);
         server.createContext("/health", ex -> respond(ex, 200, "{\"ok\":true}"));
         // 根路径：优先返回备案落地页 index.html（云托管绑定自定义域名后对外展示），
         // 文件缺失时退回 JSON，云托管健康检查探测 "/" 仍返回 200。
@@ -317,6 +318,18 @@ public class Server {
         String first = setCookie.split(";", 2)[0].trim();
         int eq = first.indexOf('=');
         if (eq > 0) s.cookies.put(first.substring(0, eq).trim(), first.substring(eq + 1).trim());
+    }
+
+    // ---------- 公告（改 notice.json 即生效，无需发版；删除文件即下线） ----------
+    static void handleNotice(HttpExchange ex) throws IOException {
+        if (cors(ex)) return;
+        File f = new File("notice.json");
+        if (f.isFile()) {
+            String json = Files.readString(f.toPath(), StandardCharsets.UTF_8);
+            respond(ex, 200, "{\"ok\":true,\"notice\":" + json + "}");
+        } else {
+            respond(ex, 200, "{\"ok\":true,\"notice\":null}");
+        }
     }
 
     // ---------- 工具 ----------

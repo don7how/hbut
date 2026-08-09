@@ -16,7 +16,7 @@
 ```bash
 cd /home/ubuntu
 git clone git@gitee.com:don07/hbut.git hbut-tmp
-cp hbut-tmp/server/Server.java hbut-tmp/server/Json.java hbut-tmp/server/index.html hbut-tmp/server/Dockerfile hbut-backend/
+cp hbut-tmp/server/Server.java hbut-tmp/server/Json.java hbut-tmp/server/index.html hbut-tmp/server/Dockerfile hbut-tmp/server/notice.json hbut-backend/
 rm -rf hbut-tmp
 cd hbut-backend
 docker build -t hbut-backend:latest .
@@ -27,7 +27,11 @@ curl -s http://127.0.0.1:8080/ | grep 粤ICP
 
 最后一条输出含 `粤ICP备2026090595号` 即成功。
 
-服务器无 git 时改用方式 B：1Panel 文件管理器手动上传 `server/` 下 4 个文件（Server.java、Json.java、index.html、Dockerfile）覆盖到 `/home/ubuntu/hbut-backend`，再执行 build/run 三步。
+服务器无 git 时改用方式 B：1Panel 文件管理器手动上传 `server/` 下 5 个文件（Server.java、Json.java、index.html、Dockerfile、notice.json）覆盖到 `/home/ubuntu/hbut-backend`，再执行 build/run 三步。
+
+## 公告（无需发版）
+
+改 `server/notice.json` 内容 → 按上面流程只更新该文件 + 重建容器（或云托管重新部署版本）→ 小程序下次冷启动弹窗。删除该文件即下线公告。小程序端 `app.js` 冷启动拉取 `/api/notice`。
 
 ## 已知坑
 
