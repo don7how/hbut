@@ -13,6 +13,9 @@ import java.util.regex.*;
 import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
+import javax.net.ssl.*;
+import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
 
 /**
  * HBUT 统一认证(CAS) 登录中转后端 —— 零依赖（JDK 自带 HttpServer + javax.crypto）。
@@ -231,9 +234,40 @@ public class Server {
         String text() { return new String(body, StandardCharsets.UTF_8); }
     }
 
+    // 教务站点证书过期/自签时仍可访问：不校验证书链与主机名。
+    // 仅作用于 req() 的教务出口请求；后端自身对外不暴露 TLS。
+    static volatile SSLSocketFactory TRUST_ALL_FACTORY;
+
+    static SSLSocketFactory trustAllFactory() throws IOException {
+        if (TRUST_ALL_FACTORY == null) {
+            synchronized (Server.class) {
+                if (TRUST_ALL_FACTORY == null) {
+                    try {
+                        TrustManager[] tm = { new X509TrustManager() {
+                            public void checkClientTrusted(X509Certificate[] c, String a) {}
+                            public void checkServerTrusted(X509Certificate[] c, String a) {}
+                            public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+                        }};
+                        SSLContext ctx = SSLContext.getInstance("TLS");
+                        ctx.init(null, tm, new SecureRandom());
+                        TRUST_ALL_FACTORY = ctx.getSocketFactory();
+                    } catch (Exception e) {
+                        throw new IOException("init trust-all SSLContext: " + e);
+                    }
+                }
+            }
+        }
+        return TRUST_ALL_FACTORY;
+    }
+
     static Resp req(String method, String url, String body, Sess s, Map<String, String> extra) throws IOException {
         Proxy proxy = (s != null && s.proxy != null) ? s.proxy : Proxy.NO_PROXY;
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(proxy);
+        if (c instanceof HttpsURLConnection) {
+            HttpsURLConnection h = (HttpsURLConnection) c;
+            h.setSSLSocketFactory(trustAllFactory());
+            h.setHostnameVerifier((host, sess) -> true);
+        }
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(15000);
         c.setReadTimeout(15000);
