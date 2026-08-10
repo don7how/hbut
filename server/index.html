@@ -3,13 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="description" content="porwechat">
-<title>porwechat</title>
+<meta name="description" content="课程表实用工具：湖北工业大学课表、成绩、考试安排、空教室一站式查询的微信小程序。">
+<meta name="keywords" content="课程表实用工具,湖北工业大学,课表,成绩查询,考试安排,空教室">
+<title>课程表实用工具</title>
 <style>
   :root {
+    --primary: #47a5fd;
     --text: #2c3e50;
     --text-muted: #8a94a6;
     --bg: #f7f8fa;
+    --card: #ffffff;
     --divider: #e4e7ec;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -23,17 +26,80 @@
     flex-direction: column;
     min-height: 100%;
     -webkit-text-size-adjust: 100%;
+    line-height: 1.7;
+  }
+  header {
+    background: linear-gradient(135deg, #47a5fd, #2f7fe0);
+    color: #fff;
+    padding: 48px 24px 40px;
+    text-align: center;
+  }
+  header .brand {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 2px;
+  }
+  header .slogan {
+    margin-top: 10px;
+    font-size: 15px;
+    opacity: 0.92;
   }
   main {
     flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 16px 8px;
   }
-  main .brand {
-    font-size: 28px;
+  .section-title {
+    font-size: 17px;
     font-weight: 600;
-    letter-spacing: 1px;
+    margin: 20px 4px 12px;
+  }
+  .section-title:first-child { margin-top: 4px; }
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 18px 18px 16px;
+    box-shadow: 0 1px 4px rgba(44, 62, 80, 0.08);
+    margin-bottom: 12px;
+  }
+  .card p { font-size: 14px; color: #4a5a6b; }
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .feature {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px 14px;
+    box-shadow: 0 1px 4px rgba(44, 62, 80, 0.08);
+    text-align: center;
+  }
+  .feature .icon {
+    font-size: 24px;
+    line-height: 1;
+  }
+  .feature .name {
+    font-size: 15px;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+  .feature .desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+  .notice {
+    background: #eef6ff;
+    border: 1px solid #d3e7ff;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: #3a6ea8;
+    margin-bottom: 12px;
   }
   footer {
     padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
@@ -47,15 +113,62 @@
   }
   footer .icp:visited { color: var(--text-muted); }
   footer .icp:hover { color: var(--text); }
+  footer .copyright {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #a7b0ba;
+  }
 </style>
 </head>
 <body>
+  <header>
+    <div class="brand">课程表实用工具</div>
+    <div class="slogan">湖北工业大学课表 · 成绩 · 考试安排 · 空教室 一站式查询</div>
+  </header>
+
   <main>
-    <div class="brand">porwechat</div>
+    <div class="section-title">功能介绍</div>
+    <div class="features">
+      <div class="feature">
+        <div class="icon">📅</div>
+        <div class="name">课程表</div>
+        <div class="desc">周次视图 · 当前周高亮</div>
+      </div>
+      <div class="feature">
+        <div class="icon">📊</div>
+        <div class="name">成绩绩点</div>
+        <div class="desc">成绩查询 · 绩点统计</div>
+      </div>
+      <div class="feature">
+        <div class="icon">📝</div>
+        <div class="name">考试安排</div>
+        <div class="desc">考试时间地点查询</div>
+      </div>
+      <div class="feature">
+        <div class="icon">🏫</div>
+        <div class="name">空教室</div>
+        <div class="desc">实时查询空闲教室</div>
+      </div>
+    </div>
+
+    <div class="section-title">使用方式</div>
+    <div class="card">
+      <p>本工具以<strong>微信小程序</strong>形式提供服务：打开微信，搜索小程序「<strong>咪昵早八课序</strong>」，使用校园统一身份认证（学号 + 密码）登录后即可查询。</p>
+    </div>
+    <div class="notice">
+      数据仅用于课程学习信息查询；登录凭据只提交至学校官方教务系统，个人成绩数据不保存在第三方服务器。
+    </div>
+
+    <div class="section-title">开发者信息</div>
+    <div class="card">
+      <p>本网站为课程信息查询工具的备案信息页，网站名称：<strong>课程表实用工具</strong>。</p>
+    </div>
   </main>
+
   <footer>
     <!-- 备案号：网站底部中央，链接工信部备案管理系统（《非经营性互联网信息服务备案管理办法》第十三条） -->
     <a class="icp" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">粤ICP备2026090595号</a>
+    <div class="copyright">© 2026 课程表实用工具</div>
   </footer>
 </body>
 </html>
