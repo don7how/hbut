@@ -1,8 +1,6 @@
-
-
-
-
 # 咪昵早八课序
+
+**简体中文** · [English](./README.en.md)
 
 **湖北工业大学非官方教务小程序 —— 成绩 / 课表 / 考试，一个应用搞定**
 
@@ -26,9 +24,9 @@
 - 📝 **考试安排** —— 考试批次、时间、地点查询
 - 🏫 **空教室查询** —— 按教学楼 / 时段查找空闲教室
 - 👤 **学籍信息** —— 学院、专业、班级等基本信息
-- ☁️ **天气与校园资讯** —— 首页聚合天气（Open-Meteo）与学校官网轮播资讯
+- ☁️ **天气与校园资讯** —— 和风天气预报、天气预警与学校官网资讯
 - 🧭 **办事导航** —— 教务处、学工、后勤、一卡通等官方站点快捷入口
-- 🔐 **体验细节** —— 记住密码（本地加密存储）、会话失效自动重登、审核 Mock 模式、内置运行日志便于排障
+- 🔐 **登录与排障** —— 本地加密保存密码、会话失效时提示重新登录、审核演示模式、内置运行日志
 
 ## 📦 目录结构
 
@@ -46,15 +44,16 @@ hbut/
 ├── Login.java / Grades.java / Json.java   # 最早验证 CAS 流程的本地脚本（存档）
 ├── .env.example               # 环境变量模板
 ├── LICENSE / DISCLAIMER.md / SECURITY.md / ...   # 协议与政策文件
-└── README.md
+└── README.md / README.en.md   # 中英文项目介绍
 ```
 
 ## 🏗 架构与数据流
 
-微信小程序的 `wx.request` 无法修改 User-Agent，而学校统一认证服务器会拦截微信 UA，因此登录需经过一个轻量中转后端；**登录之外的全部查询都由用户设备直连学校服务器**：
+微信小程序的 `wx.request` 无法修改 User-Agent，而学校统一认证服务器会拦截微信 UA，因此登录需经过一个轻量中转后端。**教务查询由用户设备直连学校服务器**。
 
 1. **登录**：小程序 → 自建中转后端 →（以 PC 浏览器身份）`auth.hbut.edu.cn` 完成 CAS 认证 → 后端拿到一次性 ticket **不消费**，原样返还小程序；
 2. **业务查询**：小程序用 ticket 在**用户设备本机**兑换教务会话，之后成绩 / 课表 / 考试等请求全部为 `用户设备 ⇄ jwxt.hbut.edu.cn` 直连，不经过任何自建或第三方服务器（对学校风控也更友好）。
+3. **天气查询**：小程序向自建后端申请短期 JWT，再直连和风天气。签名私钥保存在后端。
 
 中转后端为零依赖纯 Java（JDK 自带 `HttpServer` + `javax.crypto`）：凭据不落盘、会话内存态 5 分钟过期、按学号限频（每小时 10 次）防止把账号刷到锁定。当前部署于自建服务器，小程序通过 HTTPS 直连；服务器部署见 [server/DEPLOY.md](server/DEPLOY.md)。
 
@@ -66,11 +65,12 @@ hbut/
 # 1. 配置环境变量（填入你自己的小程序 AppID，切勿使用他人残留的密钥）
 cp .env.example taro_mini/.env.development
 cp .env.example taro_mini/.env.production
+# 在两个文件中填写自己的 TARO_APP_ID，并更新 taro_mini/project.config.json 的 appid
 
 # 2. 安装依赖并启动
 cd taro_mini
 npm install              # 依赖冲突时：npm install --legacy-peer-deps
-npm run dev:weapp        # 微信小程序（用微信开发者工具打开 taro_mini/dist）
+npm run dev:weapp        # 用微信开发者工具导入 taro_mini，编译产物在 dist/weapp
 ```
 
 ### 后端（本地调试）
@@ -87,7 +87,7 @@ docker run -p 8765:80 hbut-backend
 
 ### 后端部署（自建服务器）
 
-1. 按 [server/DEPLOY.md](server/DEPLOY.md) 部署后端，并配置天气凭证所需的 `QWEATHER_PRIVATE_KEY`；
+1. 按 [server/DEPLOY.md](server/DEPLOY.md) 部署后端，配置 `QWEATHER_KID`、`QWEATHER_ISS`、`QWEATHER_SUB` 和私钥文件路径 `QWEATHER_PRIVATE_KEY_FILE`；
 2. 将 HTTPS 地址填入 `taro_mini/src/config/api.js` 的 `API_BASE.backend`，保持 `CLOUD.env` 为空；
 3. 在微信公众平台配置 request 合法域名，重新编译、上传并发布小程序。
 
@@ -102,7 +102,7 @@ docker run -p 8765:80 hbut-backend
 | 学号 / 密码 | 学校统一认证 `auth.hbut.edu.cn` | 按 CAS 标准流程加密提交；小程序端经自建中转后端转发，后端**不落盘**、会话 5 分钟过期、按学号限频 |
 | 成绩 / 课表 / 考试等 | `jwxt.hbut.edu.cn` ⇄ 用户设备 | 直连学校教务系统，不经过任何第三方服务器；成绩仅内存缓存，**不写入本地存储** |
 | 记住密码 | 仅本机 Storage | AES 加密后存储于用户设备，可随时在登录页清除，不上传 |
-| 位置（需用户授权） | Open-Meteo / ipapi.co / BigDataCloud | 仅用于天气展示 |
+| 位置（需用户授权） | 和风天气 | 用于城市识别和天气查询 |
 | 统计 / 埋点 | 无 | 未接入任何统计、广告或用户行为分析 SDK |
 
 应用内登录页内置《用户协议》与《隐私政策》，首次登录需勾选同意。
@@ -124,7 +124,7 @@ docker run -p 8765:80 hbut-backend
 - 前端脚手架基于 [Spinach 的 taro_mini 模板](https://gitee.com/damn_2/taro_mini)（[GitHub](https://github.com/Spinach5/taro_mini)，MIT）二次开发
 - [Taro](https://github.com/NervJS/taro) · [React](https://react.dev/) · [Taro UI](https://github.com/NervJS/taro-ui) · [taro-icons](https://github.com/Jeepeng/taro-icons) · [Vite](https://vitejs.dev/)
 - [axios](https://github.com/axios/axios) · [axios-taro-adapter](https://github.com/SpringHgui/axios-taro-adapter) · [jsencrypt](https://github.com/travist/jsencrypt) · [wx-jsencrypt](https://github.com/muumlover/jsencrypt) · [crypto-js](https://github.com/brix/crypto-js) · [CloudBase JS SDK](https://github.com/TencentCloudBase/cloudbase-js-sdk)
-- 天气数据：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0，*Weather data by Open-Meteo.com*）；定位：[ipapi.co](https://ipapi.co/)、[BigDataCloud](https://www.bigdatacloud.com/)
+- 天气与城市查询：[和风天气](https://www.qweather.com/)
 - 后端部署：自建服务器；后端镜像：[Eclipse Temurin](https://adoptium.net/)
 
 ## 📄 许可证
