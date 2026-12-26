@@ -11,7 +11,7 @@ const SUPPORTED_UNIVERSITIES = ["湖北工业大学", ""];
 
 export async function login(stuId, password, university, captcha = "") {
 	// 清除旧缓存
-	userManager.logout();
+	userManager.logout({ preserveCourseCache: true });
 	// 用户正在主动重新登录：解除掉线守卫的去抖，使新会话再次失效时能立即跳转提示。
 	resetSessionGuard();
 
@@ -51,9 +51,10 @@ export async function login(stuId, password, university, captcha = "") {
 	try {
 		authRes = await school.auth(captcha);
 	} catch (err) {
+		if (err.cancelled) throw err;
 		runtimeLogger.error("Login", "登录请求异常", err);
 		Taro.hideLoading();
-		userManager.logout(); // 登录失败，清除已保存的信息
+		userManager.logout({ preserveCourseCache: true }); // 登录失败，清除已保存的信息
 		await Taro.showModal({ title: "网络错误", content: "网络请求失败，请检查网络后重试", showCancel: false, confirmText: "知道了" });
 		return false;
 	}
@@ -62,7 +63,7 @@ export async function login(stuId, password, university, captcha = "") {
 		const msg = authRes?.message || "登录失败，请检查账号密码";
 		runtimeLogger.warn("Login", msg);
 		Taro.hideLoading();
-		userManager.logout(); // 登录失败，清除已保存的信息
+		userManager.logout({ preserveCourseCache: true }); // 登录失败，清除已保存的信息
 		await Taro.showModal({ title: "登录失败", content: msg, showCancel: false, confirmText: "知道了" });
 		return false;
 	}
@@ -72,16 +73,17 @@ export async function login(stuId, password, university, captcha = "") {
 	try {
 		stuInfo = await school.getStuInfo();
 	} catch (err) {
+		if (err.cancelled) throw err;
 		runtimeLogger.error("Login", "获取用户信息失败", err);
 		Taro.hideLoading();
-		userManager.logout(); // 登录失败，清除已保存的信息
+		userManager.logout({ preserveCourseCache: true }); // 登录失败，清除已保存的信息
 		await Taro.showModal({ title: "登录失败", content: "获取用户信息失败，请重试", showCancel: false, confirmText: "知道了" });
 		return false;
 	}
 
 	if (!stuInfo) {
 		Taro.hideLoading();
-		userManager.logout(); // 登录失败，清除已保存的信息
+		userManager.logout({ preserveCourseCache: true }); // 登录失败，清除已保存的信息
 		await Taro.showModal({ title: "登录失败", content: "获取用户信息失败，请重试", showCancel: false, confirmText: "知道了" });
 		return false;
 	}

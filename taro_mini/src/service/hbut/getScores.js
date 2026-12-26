@@ -60,7 +60,7 @@ export async function getScores(semester, forceRefresh = false) {
 		}
 
 		// 检查业务返回码
-		if (response.data?.ret !== 0) {
+		if (response.data?.ret !== 0 || !Array.isArray(response.data.results)) {
 			console.log("[getScores] 接口返回异常:", response.data);
 			console.warn("获取考试成绩失败：接口返回 ret 不为 0");
 			runtimeLogger.error("[getScores] 获取考试成绩失败：接口返回 ret 不为 0");
@@ -77,7 +77,7 @@ export async function getScores(semester, forceRefresh = false) {
 				throw new Error(`HTTP error! status: ${response.status}`);
 			}
 
-			if (response.data?.ret !== 0) {
+			if (response.data?.ret !== 0 || !Array.isArray(response.data.results)) {
 				throw new Error(`接口返回异常: ret=${response.data?.ret}`);
 			}
 		}
@@ -103,6 +103,7 @@ export async function getScores(semester, forceRefresh = false) {
 				);
 			}
 		} catch (mergeErr) {
+			if (mergeErr.cancelled || mergeErr.sessionExpired) throw mergeErr;
 			// 比对失败不影响原成绩展示
 			runtimeLogger.error("[getScores] 首页成绩表比对失败：" + mergeErr);
 		}
@@ -113,6 +114,7 @@ export async function getScores(semester, forceRefresh = false) {
 
 		return scoresData;
 	} catch (error) {
+		if (error.cancelled || error.sessionExpired || error.accessDenied) throw error;
 		if (error instanceof Error) {
 			console.warn("获取考试成绩失败：" + error.message);
 			runtimeLogger.error("[getScores] 获取考试成绩失败：" + error.message);

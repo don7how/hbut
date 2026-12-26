@@ -40,7 +40,7 @@ hbut/
 │   │   ├── modules/pages/     # 分包：登录、考试、排名、空教室、学籍、办事导航、天气、设置、反馈、运行日志
 │   │   ├── service/hbut/      # 教务系统 API 封装（成绩 / 课表 / 考试 / 学期周次 …）
 │   │   ├── utils/             # 请求、Cookie、缓存、登录加密、凭据存储等
-│   │   └── config/api.js      # API 地址与微信云托管配置
+│   │   └── config/api.js      # API 地址与可选微信云托管配置
 │   └── ...
 ├── server/                    # 后端：CAS 登录中转（零依赖 Java 17，含 Dockerfile）
 ├── Login.java / Grades.java / Json.java   # 最早验证 CAS 流程的本地脚本（存档）
@@ -56,7 +56,7 @@ hbut/
 1. **登录**：小程序 → 自建中转后端 →（以 PC 浏览器身份）`auth.hbut.edu.cn` 完成 CAS 认证 → 后端拿到一次性 ticket **不消费**，原样返还小程序；
 2. **业务查询**：小程序用 ticket 在**用户设备本机**兑换教务会话，之后成绩 / 课表 / 考试等请求全部为 `用户设备 ⇄ jwxt.hbut.edu.cn` 直连，不经过任何自建或第三方服务器（对学校风控也更友好）。
 
-中转后端为零依赖纯 Java（JDK 自带 `HttpServer` + `javax.crypto`）：凭据不落盘、会话内存态 5 分钟过期、按学号限频（每小时 10 次）防止把账号刷到锁定。部署于**微信云托管**，小程序经 `wx.cloud.callContainer` 调用——免备案、免配置合法域名。
+中转后端为零依赖纯 Java（JDK 自带 `HttpServer` + `javax.crypto`）：凭据不落盘、会话内存态 5 分钟过期、按学号限频（每小时 10 次）防止把账号刷到锁定。当前部署于自建服务器，小程序通过 HTTPS 直连；服务器部署见 [server/DEPLOY.md](server/DEPLOY.md)。
 
 ## 🚀 快速开始
 
@@ -78,18 +78,20 @@ npm run dev:weapp        # 微信小程序（用微信开发者工具打开 taro
 ```bash
 cd server
 javac -encoding UTF-8 Server.java Json.java
-java Server 8765         # 前端开发配置默认连 http://localhost:8765
+java Server 8765         # 本地调试需将 API_BASE.backend 改为 http://localhost:8765
 
 # 或使用 Docker
 docker build -t hbut-backend .
 docker run -p 8765:80 hbut-backend
 ```
 
-### 后端部署（微信云托管）
+### 后端部署（自建服务器）
 
-1. 在[微信云托管控制台](https://cloud.weixin.qq.com/cloudrun)创建环境与服务，上传 `server/` 目录（含 `Dockerfile`）构建部署，监听端口 80；
-2. 将环境 ID 与服务名填入 `taro_mini/src/config/api.js` 的 `CLOUD` 配置；
-3. 重新编译小程序即可，生产环境调用会自动走 `wx.cloud.callContainer`。
+1. 按 [server/DEPLOY.md](server/DEPLOY.md) 部署后端，并配置天气凭证所需的 `QWEATHER_PRIVATE_KEY`；
+2. 将 HTTPS 地址填入 `taro_mini/src/config/api.js` 的 `API_BASE.backend`，保持 `CLOUD.env` 为空；
+3. 在微信公众平台配置 request 合法域名，重新编译、上传并发布小程序。
+
+如需改用微信云托管，可填写 `CLOUD.env` 和服务名；只要 `CLOUD.env` 非空，请求就会优先走云托管，而非 `API_BASE.backend`。
 
 更多开发约定见[贡献指南](./CONTRIBUTING.md)。
 
@@ -123,7 +125,7 @@ docker run -p 8765:80 hbut-backend
 - [Taro](https://github.com/NervJS/taro) · [React](https://react.dev/) · [Taro UI](https://github.com/NervJS/taro-ui) · [taro-icons](https://github.com/Jeepeng/taro-icons) · [Vite](https://vitejs.dev/)
 - [axios](https://github.com/axios/axios) · [axios-taro-adapter](https://github.com/SpringHgui/axios-taro-adapter) · [jsencrypt](https://github.com/travist/jsencrypt) · [wx-jsencrypt](https://github.com/muumlover/jsencrypt) · [crypto-js](https://github.com/brix/crypto-js) · [CloudBase JS SDK](https://github.com/TencentCloudBase/cloudbase-js-sdk)
 - 天气数据：[Open-Meteo](https://open-meteo.com/)（CC BY 4.0，*Weather data by Open-Meteo.com*）；定位：[ipapi.co](https://ipapi.co/)、[BigDataCloud](https://www.bigdatacloud.com/)
-- 托管：[微信云托管](https://cloud.weixin.qq.com/cloudrun)；后端镜像：[Eclipse Temurin](https://adoptium.net/)
+- 后端部署：自建服务器；后端镜像：[Eclipse Temurin](https://adoptium.net/)
 
 ## 📄 许可证
 

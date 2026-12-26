@@ -5,6 +5,7 @@ import { backendRequest } from "./request";
 import runtimeLogger from "./runtimeLogger";
 
 const STORAGE_KEY = "qweather_jwt";
+let pendingToken;
 
 /**
  * 获取和风天气 Bearer token
@@ -24,6 +25,14 @@ export async function getQweatherToken(forceRefresh = false) {
 		}
 	}
 
+	// 天气和逆地理编码并发启动时共同等待同一份凭证。
+	if (!pendingToken) {
+		pendingToken = requestToken().finally(() => { pendingToken = null; });
+	}
+	return pendingToken;
+}
+
+async function requestToken() {
 	const res = await backendRequest.get("/api/weather/jwt");
 	const data = res?.data;
 	if (res?.status === 200 && data?.ok && data?.token) {
@@ -35,6 +44,8 @@ export async function getQweatherToken(forceRefresh = false) {
 		return data.token;
 	}
 
-	runtimeLogger.error("QweatherAuth", "获取天气凭证失败", data?.message || res?.status);
-	throw new Error("获取天气凭证失败");
+	runtimeLogger.warn("QweatherAuth", "获取天气凭证失败", data?.message || res?.status);
+	const error = new Error("天气服务暂不可用，请稍后重试");
+	error.weatherUnavailable = true;
+	throw error;
 }

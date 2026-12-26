@@ -29,7 +29,7 @@ src/
 ├── service/hbut/      # 教务系统 API 封装（成绩 / 课表 / 考试 / 学期周次 …），经 index.js 统一导出
 ├── components/        # SafeAreaView（安全区 + 自定义 TabBar）等公共组件
 ├── utils/             # 双端请求、CookiesManager、CacheManager、登录加密、凭据存储、运行日志
-└── config/api.js      # 各环境 API 地址与微信云托管配置
+└── config/api.js      # API 地址与可选微信云托管配置
 ```
 
 ## 双端差异的处理方式
@@ -39,7 +39,7 @@ src/
 - `utils/request.h5.js` —— axios + `taro-axios-adapter`，走 Vite 开发代理；
 - `utils/request.weapp.js` —— `Taro.request`，手动处理重定向（最多 5 跳）与表单序列化；
 - `utils/loginEncrypt.h5.js` / `loginEncrypt.weapp.js` —— 登录加密的双端实现；
-- 小程序端生产环境通过 `wx.cloud.callContainer` 调用中转后端（配置见 `config/api.js` 的 `CLOUD`）。
+- 小程序通过 HTTPS 直连 `config/api.js` 中的 `API_BASE.backend`；仅在 `CLOUD.env` 非空时改走微信云托管。
 
 ## 相关文档
 

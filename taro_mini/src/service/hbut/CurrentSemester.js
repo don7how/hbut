@@ -8,11 +8,11 @@ import { isMockMode, mockSemesterList } from "./mock";
 
 const CACHE_KEY = "SemesterList"; // 定义缓存key
 
-export async function getSemesterList() {
+export async function getSemesterList(forceRefresh = false) {
 	if (isMockMode()) return mockSemesterList();
 	// 1. 优先从缓存获取（和第一段一致）
 	const cached = cacheManager.get(CACHE_KEY);
-	if (cached) {
+	if (cached && !forceRefresh) {
 		console.log("[getSemesterList] 从缓存获取当前学期");
 		return cached;
 	}
@@ -36,11 +36,8 @@ export async function getSemesterList() {
 	try {
 		const response = await AutoRetry(fetchCurrentSemester, { maxRetry: 1 });
 
-		if (response.status !== 200) {
-			console.warn(`网络请求失败，状态码: ${response.status}`);
-		}
-		if (response.data.ret !== 0) {
-			console.warn(`接口返回异常: ret=${response.data.ret}`);
+		if (response.status !== 200 || response.data?.ret !== 0) {
+			throw new Error(response.data?.msg || "获取学期失败");
 		}
 
 		const CurrentSemesterData = response.data.data;
@@ -57,7 +54,7 @@ export async function getSemesterList() {
 
 		return SemesterList;
 	} catch (error) {
-		console.error("[getAllSchedule] 获取失败:", error);
+		if (error.cancelled || error.sessionExpired || error.accessDenied) throw error;
 		runtimeLogger.error("CurrentSemester", "获取学期列表失败", error);
 		throw error;
 	}

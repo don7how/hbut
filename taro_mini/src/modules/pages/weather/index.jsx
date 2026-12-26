@@ -310,7 +310,6 @@ export default function Weather() {
 	// 有云的天气渲染 hero 内绑定云景(随数字一起滚动)，按天气大类/时段变色变暗(cloudMood 挂 hc-* 类)；晴/晴夜无云景。
 	const heroImmersive = true;
 	const cloudMood = getCloudMood(kind, period, stormy); // null | cloud/overcast/rain/storm/snow/fog/haze/twilight/nightdim
-	const heroNumDark = false; // 全场景冷白数字（各天空已压深顶部保对比）
 
 	// 晴夜星空（稳定伪随机，避免重渲染跳变）
 	const stars = useMemo(() => {
@@ -353,19 +352,27 @@ export default function Weather() {
 		try {
 			setError(false);
 			if (showLoading) setLoading(true);
+			const previousTime = weatherManager.getCachedTime();
 			await weatherManager.init(true);
 			pullStates();
+			if (previousTime && previousTime === weatherManager.getCachedTime()) {
+				Taro.showToast({ title: "刷新失败，展示缓存数据", icon: "none" });
+			}
 			setLoading(false);
 		} catch (err) {
-			console.error("获取天气数据失败", err);
-			const cachedArea = weatherManager.getCurrentArea();
-			if (cachedArea.city && cachedArea.city !== "-") {
+			if (err.cancelled) {
+				setLoading(false);
+				if (weatherManager.getCurrentWeather()) pullStates();
+				else setError(true);
+				return;
+			}
+			if (weatherManager.getCurrentWeather()) {
 				pullStates();
 				setLoading(false);
 				Taro.showToast({ title: "刷新失败，展示缓存数据", icon: "none" });
 			} else {
 				setLoading(false);
-				setError(true);
+				setError(err.weatherUnavailable ? err.message : "天气加载失败");
 			}
 		}
 	}, []);
@@ -412,7 +419,7 @@ export default function Weather() {
 					<Loading />
 				) : (
 					<View className="error-view">
-						<Text className="error-text">加载失败</Text>
+						<Text className="error-text">{error || "加载失败"}</Text>
 						<View className="retry-btn" onClick={() => fetchData(true)}>
 							<Text>重试</Text>
 						</View>
@@ -488,7 +495,7 @@ export default function Weather() {
 							cloudMood ? ` hc-${cloudMood}` : ""
 						}`}
 						style={heroImmersive ? { paddingTop: `${safeArea.top + 40}px` } : undefined}
-					>
+				>
 						{/* 景深云景：背景云容器(z0，数字后)——与数字同在 hero 内、随页面滚动一起上移(绑定温度)；按 cloudMood 变色 */}
 						{cloudMood && (
 							<View className="wx-hc-bg">

@@ -1,23 +1,19 @@
 // 和风天气数据源（专属 API Host + JWT）。
-// 一次刷新并行 6 个接口：实况 / 24小时 / 7天（主体，失败即抛错）+ 分钟级降水 / 生活指数 / 空气质量（辅助，失败置 null 静默降级）。
+// 实况、24 小时和 15 天预报为必需数据，其他接口失败时仅隐藏对应内容。
 // 返回值保持 Open-Meteo 式的 current/hourly/daily 形状（上层零感知），weather_code 存和风 icon code。
 import { API_BASE } from "../config/api";
 import createRequest from "./request";
 import { getQweatherToken } from "./qweatherAuth";
-import runtimeLogger from "./runtimeLogger";
 
 // 生活指数类型：穿衣/运动/感冒/紫外线/舒适度/晾晒（学生高频场景）
 const INDICES_TYPES = "3,1,9,5,8,14";
 
 // 和风预警严重度排序（多条预警时最紧要的排最前）
 const SEVERITY_RANK = {
-	Extreme: 5,
-	Severe: 4,
-	Moderate: 3,
-	Minor: 2,
-	Standard: 1,
-	Unknown: 0,
-	None: 0,
+	extreme: 4,
+	severe: 3,
+	moderate: 2,
+	minor: 1,
 };
 
 const num = (v) => {
@@ -30,14 +26,20 @@ async function qwGet(path, token) {
 		headers: { Authorization: `Bearer ${token}` },
 	});
 	if (res.status !== 200 || !res.data) {
-		throw new Error(`和风接口异常: http=${res.status}`);
+		const error = new Error(`和风接口异常: http=${res.status}`);
+		error.authFailed = [401, 403].includes(res.status);
+		throw error;
 	}
 	return res.data;
 }
 
 /** v7 系接口成功码是字符串 "200"；airquality v1 成功时无 code 字段 */
 function assertV7(data, name) {
-	if (data.code !== "200") throw new Error(`${name} code=${data.code}`);
+	if (data.code !== "200") {
+		const error = new Error(`${name} code=${data.code}`);
+		error.authFailed = ["401", "403"].includes(data.code);
+		throw error;
+	}
 	return data;
 }
 
@@ -54,7 +56,7 @@ async function fetchAll(latitude, longitude, token) {
 		qwGet(`/v7/minutely/5m?location=${loc}&lang=zh`, token),
 		qwGet(`/v7/indices/1d?type=${INDICES_TYPES}&location=${loc}&lang=zh`, token),
 		qwGet(`/airquality/v1/current/${lat}/${lon}?lang=zh`, token),
-		qwGet(`/v7/warning/now?location=${loc}&lang=zh`, token),
+		qwGet(`/weatheralert/v1/current/${lat}/${lon}?lang=zh&localTime=true`, token),
 	]);
 
 	// 主体三项必须成功
@@ -109,26 +111,26 @@ async function fetchAll(latitude, longitude, token) {
 		}
 	}
 
-	// 天气灾害预警：正式生效(active/update)的才展示，已解除(cancel)的丢弃；
-	// 按严重度降序，最紧要的排最前。severityColor 是国标预警色(Blue/Yellow/Orange/Red…)。
+	// 新版预警会同时返回更新、解除消息和被替代的旧预警。
 	let warnings = null;
-	if (warningR.status === "fulfilled" && warningR.value.code === "200") {
-		const list = Array.isArray(warningR.value.warning) ? warningR.value.warning : [];
+	if (warningR.status === "fulfilled" && Array.isArray(warningR.value.alerts)) {
+		const list = warningR.value.alerts;
+		const replaced = new Set(list.flatMap((w) => w?.messageType?.supersedes || []));
 		const cleaned = list
-			.filter((w) => w && String(w.status || "").toLowerCase() !== "cancel")
+			.filter((w) => w && w.messageType?.code !== "cancel" && !replaced.has(w.id))
 			.map((w) => ({
 				id: w.id,
-				title: w.title || "",
-				text: w.text || "",
-				typeName: w.typeName || "",
+				title: w.headline || "",
+				text: w.description || "",
+				typeName: w.eventType?.name || "",
 				severity: w.severity || "",
-				severityColor: w.severityColor || "",
-				sender: w.sender || "",
-				pubTime: w.pubTime || "",
-				startTime: w.startTime || "",
-				endTime: w.endTime || "",
+				severityColor: w.color?.code || "",
+				sender: w.senderName || "",
+				pubTime: w.issuedTime || "",
+				startTime: w.onsetTime || w.effectiveTime || "",
+				endTime: w.expireTime || "",
 			}))
-			.sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity]);
+			.sort((a, b) => (SEVERITY_RANK[b.severity] || 0) - (SEVERITY_RANK[a.severity] || 0));
 		if (cleaned.length) warnings = cleaned;
 	}
 
@@ -183,12 +185,12 @@ export default async function getWeather(latitude, longitude) {
 		try {
 			return await fetchAll(latitude, longitude, token);
 		} catch (firstErr) {
-			// token 失效/被拒等一律强刷凭证重试一次，再失败才对外抛错
+			if (!firstErr.authFailed) throw firstErr;
 			const fresh = await getQweatherToken(true);
 			return await fetchAll(latitude, longitude, fresh);
 		}
 	} catch (error) {
-		runtimeLogger.error("getWeather", "获取和风天气数据失败", error);
+		if (error.cancelled || error.timeout || error.weatherUnavailable) throw error;
 		throw new Error(`获取天气数据失败: ${error.message}`);
 	}
 }

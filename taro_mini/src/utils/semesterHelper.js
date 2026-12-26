@@ -7,10 +7,13 @@
 export function getSemesterList(InitYear, CurrentSemester) {
   const startYear = parseInt(InitYear, 10);
   // 解析当前学期：例如 "2025-2026-2" -> year=2025, semester=2
-  const parts = CurrentSemester.split('-');
+  const parts = String(CurrentSemester || '').split('-');
   const targetYear = parseInt(parts[0], 10);
   const targetSemester = parseInt(parts[2], 10);
 
+  if (!Number.isInteger(startYear) || !Number.isInteger(targetYear) ||
+      startYear < 1900 || targetYear < startYear || targetYear - startYear > 20 ||
+      ![1, 2].includes(targetSemester)) throw new Error("学期数据无效");
   const result = [];
   let year = startYear;
   let sem = 1; // 入学第一学期

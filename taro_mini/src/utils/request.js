@@ -1,5 +1,6 @@
 // utils/request.weapp.js
 import Taro from '@tarojs/taro'
+import { runTask, currentPage, REQUEST_TIMEOUT } from './requestControl'
 import { API_BASE, CLOUD } from '../config/api'
 import CookiesManager from './cookies'
 import runtimeLogger from './runtimeLogger'
@@ -26,7 +27,8 @@ function resolveUrl(base, relative) {
 async function requestCore(url, method, data, headers, baseURL, cookieManager, options = {}, redirectCount = 0) {
   const fullUrl = resolveUrl(baseURL, url)
 
-  // 自动携带已保存的 Cookie
+  // 每次请求使用独立的请求头，避免把上一轮的 Cookie 写回共享配置。
+  headers = { ...headers }
   const cookieString = cookieManager.toString()
   if (cookieString) {
     headers['Cookie'] = cookieString
@@ -37,7 +39,7 @@ async function requestCore(url, method, data, headers, baseURL, cookieManager, o
   let requestData = data
   const contentType = headers['Content-Type'] || ''
   if (contentType.indexOf('application/x-www-form-urlencoded') !== -1 && data && typeof data !== 'string') {
-    if (typeof data.toString === 'function' && data.toString !== Object.prototype.toString) {
+    if (typeof URLSearchParams !== 'undefined' && data instanceof URLSearchParams) {
       requestData = data.toString()
     } else if (typeof data === 'object') {
       requestData = Object.entries(data)
@@ -46,13 +48,21 @@ async function requestCore(url, method, data, headers, baseURL, cookieManager, o
     }
   }
 
-  const res = await Taro.request({
+  const res = await runTask(() => Taro.request({
+    timeout: REQUEST_TIMEOUT,
     url: fullUrl,
     method,
     data: requestData,
     header: headers,
     redirect: 'manual',
-  })
+  }))
+
+  // 部分教务接口拒绝访问时，其他接口仍可用，保留原有会话。
+  if (options.guardSession && typeof res.data === 'string' && res.data.trim() === 'Student Access Denied') {
+    const error = new Error('学校教务系统拒绝访问此功能')
+    error.accessDenied = true
+    throw error
+  }
 
   // 保存 Set-Cookie
   const setCookieHeader = res.header['Set-Cookie'] || res.header['set-cookie']
@@ -71,7 +81,8 @@ async function requestCore(url, method, data, headers, baseURL, cookieManager, o
   // 立即停手——既不空跳 10 次，也阻止各页面继续打注定失败的请求，直接跳回登录页。
   if (options.guardSession && location && CAS_LOGIN_RE.test(location)) {
     cookieManager.clear()
-    notifySessionExpired()
+    // 课表页保留本地旧表，由页面提示重新登录；其他页面仍统一跳登录。
+    if (currentPage()?.route !== 'pages/course/index') notifySessionExpired()
     throw new SessionExpiredError()
   }
 
@@ -83,7 +94,8 @@ async function requestCore(url, method, data, headers, baseURL, cookieManager, o
       // 兜底：非典型的跳转死循环也当作会话问题处理，避免无意义地反复重试。
       if (options.guardSession) {
         cookieManager.clear()
-        notifySessionExpired()
+        // 课表页保留本地旧表，由页面提示重新登录；其他页面仍统一跳登录。
+        if (currentPage()?.route !== 'pages/course/index') notifySessionExpired()
         throw new SessionExpiredError('重定向次数过多')
       }
       throw new Error('重定向次数过多')
@@ -115,6 +127,7 @@ function createRequest(baseURL, cookieManager, options = {}) {
         return await requestCore(url, method, data, headers, baseURL, cookieManager, options)
       } catch (error) {
         // 掉线错误已由 sessionGuard 统一提示 + 跳转，这里不再重复刷屏，仅记一条精简日志。
+        if (error?.cancelled || error?.accessDenied) throw error
         if (error && error.sessionExpired) {
           runtimeLogger.warn('Request', `${method} ${url} 会话已失效，跳转登录`)
         } else {
@@ -146,13 +159,13 @@ function createRequest(baseURL, cookieManager, options = {}) {
  */
 function createCloudContainerRequest(env, service) {
   async function call(url, method, data, headers = {}) {
-    const res = await Taro.cloud.callContainer({
+    const res = await runTask(() => Taro.cloud.callContainer({
       config: { env },
       path: url.startsWith('/') ? url : `/${url}`,
       method,
       header: { 'X-WX-SERVICE': service, 'content-type': 'application/json', ...headers },
       data,
-    })
+    }))
     return {
       data: res.data,
       status: res.statusCode,
@@ -181,7 +194,7 @@ const defaultCookies = new CookiesManager('')
 // 为 hbut 后端创建实例，使用 'hbut' 前缀。guardSession：查询被弹回登录页 = 掉线 → 自动跳登录。
 export const hbutRequest = createRequest(API_BASE.hbut, hbutCookies, { guardSession: true })
 // 我们自己的 CAS 登录中转后端（绕过微信UA限制）
-// 填了云托管 env → 走 callContainer（免备案）；否则走 http(本地 localhost 调试)。
+// 填了云托管 env 则走 callContainer；否则直连 API_BASE.backend。
 export const backendRequest = (CLOUD && CLOUD.env)
   ? createCloudContainerRequest(CLOUD.env, CLOUD.service)
   : createRequest(API_BASE.backend, backendCookies)

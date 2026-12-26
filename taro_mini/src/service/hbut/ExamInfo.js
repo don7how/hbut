@@ -36,39 +36,17 @@ export async function getExamInfo(semester, forceRefresh = false) {
 	};
 
 	try {
-		const response = await AutoRetry(fetchExamInfo, { maxRetry: 1 });
-		// 检查 HTTP 状态码
-		if (response.status !== 200) {
-			console.log("[getExamInfo] 网络请求失败, status:", response.status);
-			console.warn("获取考试信息失败：网络请求失败");
+		const response = await AutoRetry(fetchExamInfo);
+		if (response.status !== 200 || response.data?.ret !== 0 || !Array.isArray(response.data.results)) {
+			throw new Error(response.data?.msg || "考试信息获取失败");
 		}
-
-		// 检查登录失效
-		if (response.status === 300) {
-			console.log("[getExamInfo] 登录失效，请重新登录");
-			console.warn("获取考试信息失败：登录失效，请重新登录");
-		}
-
-		// 检查业务返回码
-		if (response.data?.ret !== 0) {
-			console.log("[getExamInfo] 接口返回异常:", response.data);
-			console.warn("获取考试信息失败：接口返回 ret 不为 0");
-		}
-
 		const examResults = extractExamInfo(response.data);
-
-		// 3. 存入缓存（永不过期）
 		cacheManager.set(CACHE_KEY + semester, examResults);
-		console.log("[getExamInfo] 已缓存考试信息");
-
 		return examResults;
 	} catch (error) {
-		// 如果错误已经是 Error 对象，直接抛出；否则包装一下
-		runtimeLogger.error("ExamInfo", "获取考试信息失败", error);
-		if (error instanceof Error) {
-			throw error;
+		if (!error.cancelled && !error.sessionExpired && !error.accessDenied) {
+			runtimeLogger.error("ExamInfo", "获取考试信息失败", error);
 		}
-		console.warn("获取考试信息失败：" + error);
-		throw new Error(String(error));
+		throw error;
 	}
 }

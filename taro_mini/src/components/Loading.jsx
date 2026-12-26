@@ -1,32 +1,23 @@
+import { useEffect, useState } from "react";
 import { View, Text } from "@tarojs/components";
 import { AtIcon } from "taro-ui";
 
 export default function Loading({ text = "加载中..." }) {
-	return (
-		<View
-			style={{
-				display: "flex",
-				flexDirection: "column",
-				alignItems: "center",
-				justifyContent: "center",
-				position: "fixed", // 固定定位，覆盖全屏
-				top: 0,
-				left: 0,
-				right: 0,
-				bottom: 0,
-				zIndex: 9999,
-			}}
-		>
-			<AtIcon
-				value="loading"
-				size={99}
-				className="spin-icon"
-				color="var(--color-primary, #47a5fd)"
-				style={{ marginBottom: "12px" }}
-			/>
-			<Text style={{ fontSize: "28px", color: "var(--color-text, #2c3e50)" }}>
-				{text}
-			</Text>
-		</View>
-	);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 15000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <View style={{ display: "flex", flexDirection: "column", alignItems: "center",
+      justifyContent: "center", minHeight: "55vh", padding: "24px 0" }}
+    >
+      <AtIcon value="loading" size={56} className="spin-icon"
+        color="var(--color-primary, #47a5fd)"
+      />
+      <Text style={{ marginTop: "12px", fontSize: "16px", color: "var(--color-text, #2c3e50)" }}>
+        {slow ? "加载较慢，可直接返回或切换页面" : text}
+      </Text>
+    </View>
+  );
 }

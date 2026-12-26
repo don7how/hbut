@@ -58,7 +58,7 @@ export default function Index() {
 
 	// 下拉刷新：重新获取天气和轮播图
 	usePullDownRefresh(() => {
-		Promise.all([
+		Promise.allSettled([
 			weatherManager.update().then(() => {
 				const current = weatherManager.getCurrentWeather();
 				if (current) setWeather(current);

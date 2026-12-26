@@ -2,6 +2,7 @@ import com.sun.net.httpserver.*;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.Signature;
@@ -390,10 +391,11 @@ public class Server {
     static String enc(String s) throws Exception { return URLEncoder.encode(s, "UTF-8"); }
 
     // ---------- 和风天气 JWT 签发 ----------
-    // 私钥(Ed25519, PKCS8 DER 的 base64，即 PEM 去掉头尾行)只存环境变量，签好的 token 全局复用到过期前 5 分钟。
-    // kid/sub 无私密性，给默认值方便部署，也可用环境变量覆盖。
-    static final String QW_KID = envOr("QWEATHER_KID", "T8WJXQ26DB");
-    static final String QW_SUB = envOr("QWEATHER_SUB", "4C88VM6GJH");
+    // 和风天气的凭据 ID、开发者 ID 和项目 ID 必须与上传的公钥对应。
+    static final String QW_KID = envOr("QWEATHER_KID", "");
+    static final String QW_ISS = envOr("QWEATHER_ISS", "");
+    static final String QW_SUB = envOr("QWEATHER_SUB", "");
+    static final String QW_KEY_FILE = envOr("QWEATHER_PRIVATE_KEY_FILE", "");
     static volatile String qwToken;
     static volatile long qwExp;
 
@@ -402,11 +404,25 @@ public class Server {
         return v == null || v.trim().isEmpty() ? def : v.trim();
     }
 
+    static PrivateKey weatherPrivateKey() throws IOException, GeneralSecurityException {
+        String encoded = QW_KEY_FILE.isEmpty()
+                ? System.getenv("QWEATHER_PRIVATE_KEY")
+                : Files.readString(new File(QW_KEY_FILE).toPath(), StandardCharsets.US_ASCII);
+        String base64 = encoded.replace("-----BEGIN PRIVATE KEY-----", "")
+                .replace("-----END PRIVATE KEY-----", "").replaceAll("\\s+", "");
+        return KeyFactory.getInstance("Ed25519")
+                .generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(base64)));
+    }
+
     static void handleWeatherJwt(HttpExchange ex) throws IOException {
         if (cors(ex)) return;
         String priv = System.getenv("QWEATHER_PRIVATE_KEY");
-        if (priv == null || priv.trim().isEmpty()) {
+        if (QW_KEY_FILE.isEmpty() && (priv == null || priv.trim().isEmpty())) {
             respond(ex, 503, "{\"ok\":false,\"message\":\"未配置 QWEATHER_PRIVATE_KEY\"}");
+            return;
+        }
+        if (QW_KID.isEmpty() || QW_ISS.isEmpty() || QW_SUB.isEmpty()) {
+            respond(ex, 503, jstr("ok", false, "message", "未配置和风天气凭据 ID、开发者 ID 或项目 ID"));
             return;
         }
         try {
@@ -415,12 +431,10 @@ public class Server {
                 synchronized (Server.class) {
                     if (qwToken == null || now > qwExp - 300) {
                         long exp = now + 86000; // 和风上限 86400，留余量
-                        String h = b64url("{\"alg\":\"EdDSA\",\"kid\":\"" + QW_KID + "\"}");
-                        String p = b64url("{\"sub\":\"" + QW_SUB + "\",\"iat\":" + (now - 30) + ",\"exp\":" + exp + "}");
-                        PrivateKey key = KeyFactory.getInstance("Ed25519")
-                                .generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(priv.trim())));
+                        String h = b64url(jstr("alg", "EdDSA", "kid", QW_KID));
+                        String p = b64url(jstr("iss", QW_ISS, "sub", QW_SUB, "iat", now - 30, "exp", exp));
                         Signature sig = Signature.getInstance("Ed25519");
-                        sig.initSign(key);
+                        sig.initSign(weatherPrivateKey());
                         sig.update((h + "." + p).getBytes(StandardCharsets.UTF_8));
                         qwToken = h + "." + p + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(sig.sign());
                         qwExp = exp;

@@ -23,12 +23,13 @@
 .runtime-log-scroll {
 	flex: 10;
 	background: rgba(255, 255, 255, 0.95);
-	padding: 12px;
+	min-height: 0;
 	box-sizing: border-box;
 	margin-bottom: 12px;
 }
 
 .runtime-log-content {
+	padding: 12px;
 	display: flex;
 	flex-direction: column;
 	gap: 8px;

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { View, Text } from "@tarojs/components";
 import Taro, { useDidShow, usePullDownRefresh } from "@tarojs/taro";
 import SafeAreaView from "../../../components/SafeAreaView";
@@ -43,6 +43,8 @@ export default function Index() {
 	const [semesterOptions, setSemesterOptions] = useState([]); // 新到旧
 	const [selectedIdx, setSelectedIdx] = useState([]); // 多选索引；空 = 总排名
 	const [data, setData] = useState(null);
+	const [error, setError] = useState("");
+	const requestId = useRef(0);
 	const [loading, setLoading] = useState(true);
 
 	const checkLoginStatus = useCallback(() => {
@@ -73,30 +75,26 @@ export default function Index() {
 			.catch(() => setSemesterOptions([]));
 	}, [isLoggedIn]);
 
-	const selectedKey = selectedIdx.join(",");
+	const selectedTerms = selectedIdx.map((i) => semesterOptions[i]).filter(Boolean).join(",");
 
 	const fetchRanking = useCallback(
 		async (forceRefresh = false) => {
 			if (!isLoggedIn) return;
+			const id = ++requestId.current;
 			setLoading(true);
+			setError("");
 			try {
-				const semesters = selectedIdx
-					.map((i) => semesterOptions[i])
-					.filter(Boolean);
-				const res = await getRanking(semesters, forceRefresh);
-				setData(res);
+				const res = await getRanking(selectedTerms, forceRefresh);
+				if (id === requestId.current) setData(res);
 			} catch (err) {
-				Taro.showToast({
-					title: err?.message || "获取排名失败",
-					icon: "none",
-				});
+				if (id !== requestId.current || err.cancelled || err.sessionExpired) return;
+				setError(err.accessDenied ? "学校教务系统拒绝访问排名" : "获取排名失败，请下拉重试");
 				setData(null);
 			} finally {
-				setLoading(false);
+				if (id === requestId.current) setLoading(false);
 			}
 		},
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[isLoggedIn, selectedKey, semesterOptions],
+		[isLoggedIn, selectedTerms],
 	);
 
 	useEffect(() => {
@@ -164,7 +162,7 @@ export default function Index() {
 					<Loading />
 				) : !data || !data.hasData ? (
 					<View className="emptyView">
-						<Text className="emptyText">暂无排名数据</Text>
+						<Text className="emptyText">{error || "暂无排名数据"}</Text>
 					</View>
 				) : (
 					<>

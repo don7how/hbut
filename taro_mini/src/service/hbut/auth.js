@@ -27,7 +27,7 @@ export async function getCasCaptcha() {
 export async function auth(captcha = "") {
   const { stuId, password } = userManager.getAccount();
   if (!_backendSessionId) {
-    await getCasCaptcha().catch(() => {});
+    await getCasCaptcha().catch((error) => { if (error.cancelled) throw error; });
     if (!_backendSessionId) return { success: false, message: "登录会话失效，请刷新验证码" };
   }
   const body = JSON.stringify({
@@ -40,6 +40,7 @@ export async function auth(captcha = "") {
   try {
     res = await backendRequest.post("/api/cas/login", body, { headers: { "Content-Type": "application/json" } });
   } catch (e) {
+    if (e.cancelled) throw e;
     runtimeLogger.error("Auth", "后端登录请求失败", e);
     return { success: false, message: "连不上登录服务，请确认后端已启动" };
   }

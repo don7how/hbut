@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { View, Text, ScrollView } from "@tarojs/components";
 import Taro, { useDidShow } from "@tarojs/taro";
 import SafeAreaView from "../../../components/SafeAreaView";
@@ -7,7 +7,7 @@ import Loading from "../../../components/Loading";
 import { getTeachBuilding, getTeachBuildingCategory } from "../../../service/hbut/getTeachBuilding";
 import { getAllWeek } from "../../../service/hbut/GetAllWeek";
 import { getTimeTable } from "../../../service/hbut/GetTimeTable";
-import { getEmptyRoom } from "../../../service/hbut/getEmptyClassRoom";
+import { getEmptyRoomPage } from "../../../service/hbut/getEmptyClassRoom";
 import { getCurrentWeek } from "../../../service/hbut/CurrentWeek";
 import { getSemesterList } from "../../../service/hbut/CurrentSemester";
 import { getToneFromName } from "../../../utils/getHashCode";
@@ -70,7 +70,7 @@ function RoomFilters({ buildingNames, weekOptions, sectionOptions, selected, onC
         onChange={(v) => onChange("section", [Math.min(selected.section[0], v), v])}
       />
       <View className="search-btn" onClick={onSearch}>
-		<AtIcon value="search" size={20} color="#fff" className="search-icon"/>
+		<AtIcon value="search" size={20} color="#fff" className="search-icon" />
         <Text className="search-text">查询</Text>
       </View>
     </FilterBar>
@@ -108,10 +108,17 @@ export default function Index() {
   const [selectedSection, setSelectedSection] = useState([0, 1]);
 
   const [rooms, setRooms] = useState([]);
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const searchId = useRef(0);
   const [loading, setLoading] = useState(false);
   const [initReady, setInitReady] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(null);
-  const [initError, setInitError] = useState(false);
+  const [initError, setInitError] = useState("");
+  const [searchError, setSearchError] = useState("");
+  const [buildingUnavailable, setBuildingUnavailable] = useState(false);
+  const [reload, setReload] = useState(0);
   const [hasSearched, setHasSearched] = useState(false);
 
   const checkLoginStatus = useCallback(() => {
@@ -146,50 +153,59 @@ export default function Index() {
 
   useEffect(() => {
     if (isLoggedIn !== true) return;
+    let active = true;
+    setInitError("");
+    setInitReady(false);
 
     const init = async () => {
       try {
         const semesterList = await getSemesterList();
         const semester = semesterList[semesterList.length - 1];
 
+        const optional = (request, fallback) => request.catch((error) => {
+          if (error.cancelled || error.sessionExpired) throw error;
+          return fallback;
+        });
         const [buildings, weeks, timetable, categories, currentWeek] =
           await Promise.all([
-            getTeachBuilding(),
+            optional(getTeachBuilding(), null),
             getAllWeek(semester),
             getTimeTable(semester),
-            getTeachBuildingCategory(),
-            getCurrentWeek(),
+            optional(getTeachBuildingCategory(), {}),
+            optional(getCurrentWeek(), null),
           ]);
 
+        if (!active) return;
+        setBuildingUnavailable(!buildings);
         setBuildingMap(buildings || {});
+        setSelectedBuilding(0);
 
         const weekNums = (weeks || []).map((w) => w.zc).sort((a, b) => a - b);
         setWeekOptions(weekNums);
 
         const sectionNums = (timetable || []).map((t) => parseInt(t.jc)).filter(Boolean);
+        if (!weekNums.length || !sectionNums.length) throw new Error("本学期暂无周次或节次信息");
         setSectionOptions(sectionNums);
 
         setCategoryMap(categories || {});
 
         const weekIdx = weekNums.indexOf(Number(currentWeek));
-        if (weekIdx !== -1) setSelectedWeek(weekIdx);
+        setSelectedWeek(Math.max(weekIdx, 0));
 
-        if (sectionNums.length >= 2) {
-          setSelectedSection([0, 1]);
-        }
+        setSelectedSection([0, Math.min(1, sectionNums.length - 1)]);
 
         setInitReady(true);
       } catch (err) {
-        console.error("初始化空教室数据失败", err);
-        setInitError(true);
-        Taro.showToast({ title: "初始化失败", icon: "none" });
+        if (!active || err.cancelled || err.sessionExpired) return;
+        setInitError(err.accessDenied ? err.message : "周次或节次加载失败，点击重试");
       }
     };
     init();
-  }, [isLoggedIn]);
+    return () => { active = false; };
+  }, [isLoggedIn, reload]);
 
-  const fetchRooms = useCallback(async () => {
-    if (!initReady) return;
+  const fetchRooms = useCallback(async (nextPage = 1) => {
+    if (!initReady || loading) return;
 
     const building = buildingList[selectedBuilding];
     const weekNum = weekOptions[selectedWeek];
@@ -203,18 +219,31 @@ export default function Index() {
     for (let i = startJc; i <= endJc; i++) range.push(i);
     const sectionStr = range.join(",");
 
+    const id = ++searchId.current;
     setLoading(true);
+    setSearchError("");
+    setHasSearched(true);
+    if (nextPage === 1) {
+      setRooms([]);
+      setPage(0);
+      setHasMore(false);
+    }
     try {
-      const data = await getEmptyRoom(building.code, weekNum, weekdayNum, sectionStr);
-      setRooms(data || []);
+      const result = await getEmptyRoomPage(building.code, weekNum, weekdayNum, sectionStr, nextPage);
+      if (id !== searchId.current) return;
+      setRooms((previous) => nextPage === 1 ? result.rooms : [...previous, ...result.rooms]);
+      setTotal(result.total);
+      setPage(nextPage);
+      setHasMore(result.hasMore);
     } catch (err) {
-      console.error("查询空教室失败", err);
-      Taro.showToast({ title: "查询失败", icon: "none" });
+      if (id !== searchId.current || err.cancelled || err.sessionExpired) return;
+      setSearchError(err.accessDenied ? "学校教务系统拒绝访问空教室查询" : "空教室查询失败，请重试");
     } finally {
-      setLoading(false);
+      if (id === searchId.current) setLoading(false);
     }
   }, [
     initReady,
+    loading,
     selectedBuilding,
     selectedWeek,
     selectedWeekday,
@@ -225,16 +254,18 @@ export default function Index() {
   ]);
 
   const handleFilterChange = useCallback((key, value) => {
+    // 切换筛选条件后，旧请求和旧分页结果都不再适用。
+    searchId.current++;
+    setLoading(false);
+    setHasSearched(false);
+    setSearchError("");
+    setRooms([]);
+    setHasMore(false);
     if (key === "building") setSelectedBuilding(value);
     if (key === "week") setSelectedWeek(value);
     if (key === "weekday") setSelectedWeekday(value);
     if (key === "section") setSelectedSection(value);
   }, []);
-
-  const handleSearch = useCallback(() => {
-    setHasSearched(true);
-    fetchRooms();
-  }, [fetchRooms]);
 
   if (isLoggedIn === null) {
     return (
@@ -273,7 +304,7 @@ export default function Index() {
 						<HeadStatus text="空教室" />
 					</View>
       <View className="empty-room-page">
-        <RoomFilters
+        {initReady && <RoomFilters
           buildingNames={buildingNames}
           weekOptions={weekOptions}
           sectionOptions={sectionOptions}
@@ -284,24 +315,28 @@ export default function Index() {
             section: selectedSection,
           }}
           onChange={handleFilterChange}
-          onSearch={handleSearch}
-        />
+          onSearch={() => fetchRooms()}
+        />}
 
         {initError ? (
-          <View className="empty-view">
-            <Text className="empty-text">初始化失败</Text>
+          <View className="empty-view" onClick={() => setReload((value) => value + 1)}>
+            <Text className="empty-text">{initError}</Text>
           </View>
         ) : !initReady ? (
           <View className="empty-view">
             <Loading />
           </View>
-        ) : loading ? (
+        ) : loading && !rooms.length ? (
           <View className="empty-view">
             <Loading />
           </View>
+        ) : searchError && !rooms.length ? (
+          <View className="empty-view">
+            <Text className="empty-text">{searchError}</Text>
+          </View>
         ) : !hasSearched ? (
           <View className="empty-view">
-            <Text className="empty-text">请选择筛选条件后点击查询</Text>
+            <Text className="empty-text">{buildingUnavailable ? "楼栋列表不可用，可查询全部楼栋" : "请选择筛选条件后点击查询"}</Text>
           </View>
         ) : rooms.length === 0 ? (
           <View className="empty-view">
@@ -309,13 +344,21 @@ export default function Index() {
           </View>
         ) : (
           <ScrollView scrollY className="room-list">
-            {rooms.map((room, index) => (
-              <RoomCard
-                key={room.jsmc || index}
-                room={room}
-                typeName={categoryMap[room.jslx]}
-              />
-            ))}
+            <View className="room-list-content">
+              <Text className="room-result-count">已显示 {rooms.length} 间，共 {total} 间</Text>
+              {rooms.map((room, index) => (
+                <RoomCard
+                  key={`${room.jsmc}-${index}`}
+                  room={room}
+                  typeName={categoryMap[room.jslx]}
+                />
+              ))}
+              {hasMore && (
+                <View className="room-more" onClick={() => fetchRooms(page + 1)}>
+                  <Text>{loading ? "加载中…" : searchError || "加载更多"}</Text>
+                </View>
+              )}
+            </View>
           </ScrollView>
         )}
       </View>

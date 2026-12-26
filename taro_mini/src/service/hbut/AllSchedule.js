@@ -12,15 +12,9 @@ const CACHE_KEY = "v3_All_COURSE_";
 export async function getAllSchedule(forceRefresh = false, semester) {
   if (isMockMode()) return mockAllSchedule();
   console.log(`[getAllSchedule] semester:${semester}`);
-  if (forceRefresh) {
-    cacheManager.remove(CACHE_KEY + semester);
-    console.log(`[getAllSchedule] 已清除${semester}课表缓存`);
-  } else {
+  if (!forceRefresh) {
     const cached = cacheManager.get(CACHE_KEY + semester);
-    if (cached) {
-      console.log("[getAllSchedule] 从缓存获取课表");
-      return cached;
-    }
+    if (cached) return cached;
   }
 
   // 实际请求函数
@@ -34,7 +28,9 @@ export async function getAllSchedule(forceRefresh = false, semester) {
       },
       withCredentials: true,
     };
-    const url = `admin/pkgl/xskb/sdpkkbList?xnxq=${semester}&xhid=${xhid}`;
+    // 学生端「我的课表」默认查本部、全学期。xhid 来自当前登录会话。
+    const url = `/admin/xsd/pkgl/xskb/sdpkkbList?xnxq=${encodeURIComponent(semester)}` +
+      `&xhid=${encodeURIComponent(xhid)}&xqdm=1&zdzc=&zxzc=&xskbxslx=0`;
     const response = await hbutRequest.get(url, loginConfig);
     return response; // 返回完整响应对象
   };
@@ -43,21 +39,24 @@ export async function getAllSchedule(forceRefresh = false, semester) {
     const response = await AutoRetry(fetchSchedule, { maxRetry: 1 });
 
     if (response.status !== 200) {
-      console.warn(`网络请求失败，状态码: ${response.status}`);
+      throw new Error(`网络请求失败，状态码: ${response.status}`);
     }
-    if (response.data.ret !== 0) {
+    if (response.data?.ret !== 0) {
       // 例如选了还没发布课表的未来学期：{"ret":-1,"msg":"学期暂未发布"}
-      const e = new Error(response.data.msg || `课表接口返回 ret=${response.data.ret}`);
-      e.bizMsg = response.data.msg || "";
-      e.ret = response.data.ret;
+      const e = new Error(response.data?.msg || "课表数据获取失败");
+      e.bizMsg = response.data?.msg || "";
+      e.ret = response.data?.ret;
       throw e;
     }
 
+    if (!Array.isArray(response.data.data)) throw new Error("课表数据格式无效");
     const courseData = extractCourseData(response.data.data);
     cacheManager.set(CACHE_KEY + semester, courseData);
     return courseData;
   } catch (error) {
-    runtimeLogger.error("AllSchedule", "获取所有课表失败", error);
+    if (!error.accessDenied && !error.cancelled && !error.sessionExpired) {
+      runtimeLogger.error("AllSchedule", "获取所有课表失败", error);
+    }
     throw error;
   }
 }

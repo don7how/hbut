@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { View, Text, Input, Button, Image } from "@tarojs/components";
 import "./index.css";
 import HeadStatus from "../../../components/HeadStatus";
 import SafeAreaView from "../../../components/SafeAreaView";
-import Taro from "@tarojs/taro";
+import Taro, { useDidHide, useDidShow } from "@tarojs/taro";
+import Loading from "../../../components/Loading";
 import { checkStuID } from "../../../utils/checkStuID";
 import { login } from "../../../service";
 import { getCasCaptcha } from "../../../service/hbut";
@@ -88,6 +89,12 @@ const PRIVACY_TEXT = `
 如您对本隐私政策有任何疑问，请联系开发者。`;
 
 export default function Index() {
+	const [submitting, setSubmitting] = useState(false);
+	const busy = useRef(false);
+	const active = useRef(true);
+	useDidHide(() => { active.current = false; });
+	useDidShow(() => { active.current = true; });
+	useEffect(() => () => { active.current = false; }, []);
 	const university = "湖北工业大学";
 	const [studentId, setStudentId] = useState("");
 	const [password, setPassword] = useState("");
@@ -104,9 +111,11 @@ export default function Index() {
 	const loadCaptcha = async () => {
 		try {
 			const src = await getCasCaptcha();
+			if (!active.current) return;
 			setCaptchaImg(src);
 			setCaptcha("");
 		} catch (e) {
+			if (e.cancelled || !active.current) return;
 			runtimeLogger.error("Login", "获取验证码失败", e);
 			Taro.showToast({ title: "验证码加载失败，点击图片重试", icon: "none" });
 		}
@@ -130,6 +139,7 @@ export default function Index() {
 
 	// 真正执行登录（协议已同意后才会走到这里）
 	const doLogin = async () => {
+		if (busy.current) return;
 		// 学号验证
 		if (!checkStuID(studentId)) {
 			setStudentIdError(true);
@@ -154,10 +164,12 @@ export default function Index() {
 		}
 
 		try {
-			Taro.showLoading({ title: "登录中..." });
+			busy.current = true;
+			setSubmitting(true);
 
 			// 调用登录接口
 			const res = await login(studentId, password, university, captcha);
+			if (!active.current) return;
 			Taro.hideLoading();
 			if (!res) {
 				loadCaptcha(); // 失败后刷新验证码（execution 已作废）
@@ -176,6 +188,7 @@ export default function Index() {
 			// 延迟跳转，让用户看到成功提示。
 			// 若本次登录是「掉线被踢回登录页」触发的，跳回掉线前那一页；否则回「我的」。
 			setTimeout(() => {
+				if (!active.current) return;
 				const back = consumeReturnRoute();
 				if (back) {
 					navigateToRoute(back);
@@ -184,6 +197,7 @@ export default function Index() {
 				}
 			}, 150);
 		} catch (error) {
+			if (error.cancelled || !active.current) return;
 			Taro.hideLoading();
 			Taro.showModal({
 				title: "登录失败",
@@ -192,6 +206,9 @@ export default function Index() {
 				confirmText: "知道了",
 			});
 			runtimeLogger.error("Login", "登录失败", error);
+		} finally {
+			busy.current = false;
+			setSubmitting(false);
 		}
 	};
 
@@ -280,7 +297,8 @@ export default function Index() {
 					<Text className="login-welcome-sub">{university}教务系统</Text>
 				</View>
 
-				<View className="form">
+				{submitting && <Loading text="登录中..." />}
+				<View className="form" style={{ display: submitting ? "none" : "" }}>
 					<View className="input-item bora">
 						<Text className="input-label">学号</Text>
 						<View className="input-wrapper">

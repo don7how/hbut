@@ -1,6 +1,7 @@
 // utils/serverRequest.weapp.js
 import Taro from "@tarojs/taro";
-import userManager from "../service/userInfo";
+import { runTask, REQUEST_TIMEOUT } from "./requestControl";
+import { getServerToken, setServerToken } from "../service/userInfo";
 import runtimeLogger from "./runtimeLogger";
 
 const SERVER_BASE = "https://spinach.cc.cd";
@@ -21,7 +22,7 @@ async function request(method, path, data, params) {
 
 	const headers = {};
 
-	const token = userManager.getServerToken();
+	const token = getServerToken();
 	if (token) {
 		headers["Authorization"] = `Bearer ${token}`;
 	}
@@ -31,16 +32,17 @@ async function request(method, path, data, params) {
 	}
 
 	try {
-		const res = await Taro.request({
+		const res = await runTask(() => Taro.request({
+			timeout: REQUEST_TIMEOUT,
 			url,
 			method,
 			data,
 			header: headers,
-		});
+		}));
 
 		if (res.statusCode >= 400) {
 			if (res.statusCode === 401 || res.statusCode === 403) {
-				userManager.setServerToken("");
+				setServerToken("");
 			}
 			const body = res.data;
 			throw new Error(
@@ -79,26 +81,27 @@ export function serverPost(url, data) {
  * 上传文件
  */
 export async function serverUpload(url, filePath, params = {}) {
-	const token = userManager.getServerToken();
+	const token = getServerToken();
 	const header = {};
 	if (token) {
 		header["Authorization"] = `Bearer ${token}`;
 	}
 
 	try {
-		const res = await Taro.uploadFile({
+		const res = await runTask(() => Taro.uploadFile({
+			timeout: REQUEST_TIMEOUT,
 			url: `${SERVER_BASE}${url}`,
 			filePath,
 			name: "file",
 			formData: params,
 			header,
-		});
+		}));
 
 		const body = JSON.parse(res.data);
 
 		if (res.statusCode >= 400) {
 			if (res.statusCode === 401 || res.statusCode === 403) {
-				userManager.setServerToken("");
+				setServerToken("");
 			}
 			throw new Error(
 				(body && body.message) || `上传失败 (${res.statusCode})`,

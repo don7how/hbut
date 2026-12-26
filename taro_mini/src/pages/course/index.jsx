@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { View, Swiper, SwiperItem, ScrollView, Text } from "@tarojs/components";
-import Taro, { useRouter, useDidShow, usePullDownRefresh } from "@tarojs/taro";
+import { View, Swiper, SwiperItem, ScrollView, Text, Button } from "@tarojs/components";
+import Taro, { useRouter, useDidShow, useDidHide, usePullDownRefresh } from "@tarojs/taro";
 import SafeAreaView from "../../components/SafeAreaView";
 import CourseHeader from "../../components/CourseHeader";
 import WeekHeader from "../../components/WeekHeader";
@@ -9,14 +9,8 @@ import CourseGrid from "../../components/CourseGrid";
 import Loading from "../../components/Loading";
 import CourseInfoModal from "../../components/CourseInfoModal";
 import PracticeCard from "../../components/PracticeCard";
-import {
-	getCurrentWeek,
-	getAllWeek,
-	getAllSchedule,
-	getTimeTable,
-	getSemesterList,
-	getExtroInfo,
-} from "../../service";
+import { loadCourseSemesters, loadCourseData } from "../../service/courseData";
+import { getCachedCourse } from "../../service/courseCache";
 import { getToneFromName } from "../../utils/getHashCode";
 import { MaterialCommunityIcons } from "taro-icons";
 import { addSchedule, getCustomCourses } from "../../service/AddSchedule";
@@ -48,9 +42,13 @@ export default function Index() {
 	const [currentCourse, setCurrentCourse] = useState(null);
 	const [weeksDataReady, setWeeksDataReady] = useState(false);
 	const [practiceData, setPracticeData] = useState([]);
-	const [isTimeout, setIsTimeout] = useState(false);
+	const [loadError, setLoadError] = useState("");
+	const [cacheNotice, setCacheNotice] = useState("");
+	const [reload, setReload] = useState(0);
 	const [scheduleUnpublished, setScheduleUnpublished] = useState(false); // 教务尚未发布课表
-	const timeoutRef = useRef(null);
+	const generation = useRef(0);
+	const hidden = useRef(false);
+	const shownAccount = useRef("");
 
 	// 学期选择器显示控制
 
@@ -64,7 +62,6 @@ export default function Index() {
 	const closeModal = useCallback(() => {
 		setModalVisible(false);
 		setCurrentCourse(null);
-		setPracticeData([]);
 	}, []);
 
 	const handleSemesterChange = useCallback(
@@ -78,6 +75,11 @@ export default function Index() {
 	// 重置课程数据
 	const resetCourseData = useCallback(() => {
 		setCurrentSemester(null);
+		setSemesterList([]);
+		setPracticeData([]);
+		setLoadError("");
+		setCacheNotice("");
+		setScheduleUnpublished(false);
 		setCurrentWeek(null);
 		setActualWeek(null);
 		setWeekList([]);
@@ -92,67 +94,51 @@ export default function Index() {
 		setCurrentCourse(null);
 	}, []);
 
-	// 刷新课表
-	const refreshCourseData = useCallback(
-		async (forceRefresh = false) => {
-			if (!isLoggedIn || !currentSemester) {
-				Taro.showToast({ title: "请先登录", icon: "none" });
-				return;
-			}
-			setLoading(true);
-			let hasError = false;
-			try {
-				const [scheduleResult, timeResult, extroResult] = await Promise.allSettled([
-					getAllSchedule(forceRefresh, currentSemester),
-					getTimeTable(currentSemester),
-					getExtroInfo(currentSemester, forceRefresh),
-				]);
+	const applyCourseData = useCallback((data) => {
+        const weeks = data.weeks.map((w) => Number(w.zc));
+        const latest = data.semester === data.semesterList[data.semesterList.length - 1];
+        const week = weeks.includes(Number(data.currentWeek)) ? Number(data.currentWeek) : weeks[0];
+        setWeekDataList(data.weeks);
+        setWeekList(weeks);
+        setCurrentWeek(latest ? week : weeks[0]);
+        setActualWeek(latest ? week : null);
+        setCurrentIndex(latest ? Math.max(0, weeks.indexOf(week)) : 0);
+        setTimeTable(data.timeTable);
+        setCourses([...data.courses, ...getCustomCourses(data.semester)]);
+        setPracticeData(data.practiceData || []);
+        setLoading(false);
+    }, []);
 
-				if (scheduleResult.status === "fulfilled") {
-					setCourses([
-						...(scheduleResult.value || []),
-						...getCustomCourses(currentSemester),
-					]);
-				} else {
-					runtimeLogger.error("Course", "刷新课表失败", scheduleResult.reason);
-					hasError = true;
-				}
-
-				if (timeResult.status === "fulfilled") {
-					setTimeTable(timeResult.value || []);
-				} else {
-					runtimeLogger.error("Course", "刷新时间表失败", timeResult.reason);
-					hasError = true;
-				}
-
-				if (extroResult.status === "fulfilled") {
-					setPracticeData(extroResult.value || []);
-				} else {
-					runtimeLogger.error("Course", "刷新备注信息失败", extroResult.reason);
-					hasError = true;
-				}
-
-				if (hasError) {
-					Taro.showToast({ title: "部分数据刷新失败", icon: "none" });
-				}
-			} catch (err) {
-				runtimeLogger.error("Course", "刷新课表失败", err);
-				Taro.showToast({ title: "刷新失败", icon: "none" });
-			} finally {
-				setLoading(false);
-			}
-			if (forceRefresh && !hasError) {
-				// 等 React 重新渲染、Loading 组件消失后再弹出 toast
-				await new Promise((resolve) => setTimeout(resolve, 300));
-				Taro.showToast({
-					title: "刷新成功",
-					icon: "success",
-					duration: 1000,
-				});
-			}
-		},
-		[isLoggedIn, currentSemester],
-	);
+    const refreshCourseData = useCallback(async (forceRefresh = true) => {
+        if (!isLoggedIn || !currentSemester || hidden.current) return;
+        const version = ++generation.current;
+        const cached = getCachedCourse(currentSemester);
+        setLoadError("");
+        setScheduleUnpublished(false);
+        if (cached) {
+            applyCourseData(cached);
+            setCacheNotice("正在显示缓存课表，更新中…");
+        } else {
+            setLoading(true);
+            setWeeksData({});
+            setWeekPreviews({});
+        }
+        try {
+            const data = await loadCourseData(currentSemester, semesterList, forceRefresh);
+            if (version !== generation.current || hidden.current) return;
+            applyCourseData(data);
+            setCacheNotice(data.stale ? `更新失败，显示旧课表（${new Date(data.savedAt).toLocaleDateString()}）` :
+                data.partial ? "课表已更新，部分周次或备注信息暂不可用" : "");
+        } catch (error) {
+            if (version !== generation.current || hidden.current || error.cancelled) return;
+            setScheduleUnpublished(String(error.bizMsg || error.message).includes("未发布"));
+            setLoadError(error.sessionExpired ? "登录已过期，请重新登录；暂无本学期缓存" : (error.message || "加载失败，请重试"));
+            if (error.accessDenied) runtimeLogger.warn("Course", "教务系统拒绝访问课表");
+            else if (!error.sessionExpired) runtimeLogger.error("Course", "获取课表失败", error);
+        } finally {
+            if (version === generation.current && !hidden.current) setLoading(false);
+        }
+    }, [isLoggedIn, currentSemester, semesterList, applyCourseData]);
 
 	// 添加课程回调（传递给 CourseHeader）
 	const handleAddCourseConfirm = useCallback(
@@ -174,7 +160,9 @@ export default function Index() {
 	const checkLoginStatus = useCallback(() => {
 		try {
 			const loggedIn = userManager.checkLogin();
-			if (loggedIn && !isLoggedIn) {
+			const account = userManager.getAccount().stuId;
+			if (loggedIn && (!isLoggedIn || shownAccount.current !== account)) {
+				shownAccount.current = account;
 				resetCourseData();
 				setIsLoggedIn(true);
 			} else if (!loggedIn && isLoggedIn === true) {
@@ -196,24 +184,37 @@ export default function Index() {
 	}, [checkLoginStatus]);
 
 	useDidShow(() => {
-		checkLoginStatus();
-	});
+        const wasHidden = hidden.current;
+        hidden.current = false;
+        checkLoginStatus();
+        if (wasHidden) setReload((n) => n + 1);
+    });
+    useDidHide(() => {
+        hidden.current = true;
+        generation.current += 1;
+    });
+    useEffect(() => () => { generation.current += 1; }, []);
 
-	// 获取学期列表
-	useEffect(() => {
-		if (!isLoggedIn) return;
-		getSemesterList()
-			.then((list) => {
-				setSemesterList(list);
-				if (list && list.length) {
-					setCurrentSemester(list[list.length - 1]);
-				}
-			})
-			.catch((err) => {
-				console.error("获取学期列表失败", err);
-				Taro.showToast({ title: "获取学期失败", icon: "none" });
-			});
-	}, [isLoggedIn]);
+    // 冷启动先恢复完整快照；学期接口断网时仍能选择、打开旧课表。
+    useEffect(() => {
+        if (!isLoggedIn || hidden.current) return;
+        let active = true;
+        const cached = getCachedCourse();
+        if (cached) {
+            setSemesterList((previous) => JSON.stringify(previous) === JSON.stringify(cached.semesterList) ? previous : cached.semesterList);
+            setCurrentSemester((value) => value || cached.semester);
+        }
+        loadCourseSemesters().then(({ list }) => {
+            if (!active || hidden.current) return;
+            setSemesterList((previous) => JSON.stringify(previous) === JSON.stringify(list) ? previous : list);
+            setCurrentSemester((value) => list.includes(value) ? value : list[list.length - 1]);
+        }).catch((error) => {
+            if (!active || hidden.current || error.cancelled) return;
+            setLoadError(error.message || "获取学期失败，请重试");
+            setLoading(false);
+        });
+        return () => { active = false; };
+    }, [isLoggedIn, reload]);
 
 	// 周数据就绪判断
 	useEffect(() => {
@@ -227,69 +228,10 @@ export default function Index() {
 		}
 	}, [weekList, weeksData]);
 
-	// 获取周次列表
 	useEffect(() => {
-		if (!isLoggedIn || !currentSemester) return;
-		Promise.all([getCurrentWeek(), getAllWeek(currentSemester)])
-			.then(([week, weeks]) => {
-				// 从对象数组中提取 zc 数字
-				const weeksNum = weeks.map((w) => parseInt(w.zc, 10));
-				setWeekDataList(weeks);
-				const weekNum = parseInt(week, 10);
-				let validWeek = weekNum;
-				if (!weeksNum.includes(weekNum)) {
-					validWeek = weeksNum[0] || 1;
-				}
-				setWeekList(weeksNum);
-				const isCurrentSemester = semesterList.length > 0 && currentSemester === semesterList[semesterList.length - 1];
-				setCurrentWeek(isCurrentSemester ? validWeek : (weeksNum[0] || 1));
-				setActualWeek(validWeek);
-				const idx = weeksNum.indexOf(validWeek);
-				setCurrentIndex(idx >= 0 ? idx : 0);
-			})
-			.catch((err) => {
-				console.error("获取周次失败", err);
-				setWeekList([]);
-			});
-	}, [isLoggedIn, currentSemester]);
-
-	// 加载课程和时间表
-	useEffect(() => {
-		if (!isLoggedIn || !currentSemester) return;
-		setLoading(true);
-		setScheduleUnpublished(false);
-		Promise.allSettled([
-			getAllSchedule(false, currentSemester),
-			getTimeTable(currentSemester),
-		])
-			.then(([schedRes, timeRes]) => {
-				// 教务尚未发布课表：学期交替期整张课表就是不可用（与选哪个学期无关）→ 显示提示，不当报错、不回退
-				const reason = schedRes.reason;
-				const unpublished =
-					schedRes.status === "rejected" &&
-					reason &&
-					(String(reason.bizMsg || "").includes("未发布") ||
-						String(reason.message || "").includes("未发布"));
-				setScheduleUnpublished(unpublished);
-				setCourses([
-					...(schedRes.status === "fulfilled" ? (schedRes.value || []) : []),
-					...getCustomCourses(currentSemester),
-				]);
-				setTimeTable(timeRes.status === "fulfilled" ? (timeRes.value || []) : []);
-				if (schedRes.status === "rejected" && !unpublished) {
-					runtimeLogger.error("Course", "获取课表失败", schedRes.reason);
-				}
-			})
-			.finally(() => setLoading(false));
-	}, [isLoggedIn, currentSemester]);
-
-	// 获取实践信息（备注）
-	useEffect(() => {
-		if (!isLoggedIn || !currentSemester) return;
-		getExtroInfo(currentSemester)
-			.then((data) => setPracticeData(data || []))
-			.catch(() => setPracticeData([]));
-	}, [isLoggedIn, currentSemester, weekList.length]);
+        refreshCourseData(true);
+        return () => { generation.current += 1; };
+    }, [refreshCourseData, reload]);
 
 	// 同步 Swiper 索引
 	useEffect(() => {
@@ -307,8 +249,7 @@ export default function Index() {
 			!isLoggedIn ||
 			loading ||
 			weekList.length === 0 ||
-			timeTable.length === 0 ||
-			courses.length === 0
+			timeTable.length === 0
 		)
 			return;
 		const periodIndexMap = {};
@@ -404,27 +345,12 @@ export default function Index() {
 		[weekList, currentWeek],
 	);
 
-	// 课表加载超时控制
-	useEffect(() => {
-		if (loading) {
-			setIsTimeout(false);
-			timeoutRef.current = setTimeout(() => {
-				setIsTimeout(true);
-				setLoading(false);
-			}, 15000);
-		} else {
-			if (timeoutRef.current) {
-				clearTimeout(timeoutRef.current);
-				timeoutRef.current = null;
-			}
-		}
-		return () => {
-			if (timeoutRef.current) {
-				clearTimeout(timeoutRef.current);
-				timeoutRef.current = null;
-			}
-		};
-	}, [loading]);
+	const retryLoad = () => {
+        setLoadError("");
+        setScheduleUnpublished(false);
+        setLoading(true);
+        setReload((n) => n + 1);
+    };
 
 	usePullDownRefresh(() => {
 		refreshCourseData(true).finally(() => {
@@ -452,33 +378,17 @@ export default function Index() {
 		);
 	}
 
-	// 教务尚未发布课表（学期交替期，官网那页同样只剩这个提示）
-	if (scheduleUnpublished) {
-		return (
-			<SafeAreaView currentPath={currentPath}>
-				<View className="schedule-empty">
-					<View className="schedule-empty-card">
-						<Text className="schedule-empty-emoji">😴</Text>
-						<Text className="schedule-empty-title">本学期课表暂未发布</Text>
-						<Text className="schedule-empty-sub">
-							教务系统还没放出课表，过几天再来看看吧~
-						</Text>
-					</View>
-				</View>
-			</SafeAreaView>
-		);
-	}
-
-	// 加载超时
-	if (isTimeout) {
-		return (
-			<SafeAreaView currentPath={currentPath}>
-				<View className="notLoginView">
-					<Text className="notLoginText">加载超时!</Text>
-				</View>
-			</SafeAreaView>
-		);
-	}
+	if (loadError || scheduleUnpublished) {
+        return (
+            <SafeAreaView currentPath={currentPath}>
+                <View className="notLoginView">
+                    <Text className="notLoginText">{scheduleUnpublished ? "本学期课表暂未发布，且无缓存可用" : loadError}</Text>
+                    <Button onClick={retryLoad}>重试</Button>
+                    <Button onClick={() => Taro.navigateTo({ url: "/modules/pages/login/index" })}>重新登录</Button>
+                </View>
+            </SafeAreaView>
+        );
+    }
 
 	const isLoading =
 		loading ||
@@ -508,6 +418,11 @@ export default function Index() {
 
 	return (
 		<SafeAreaView currentPath={currentPath}>
+            {cacheNotice && (
+                <View style={{ padding: "10px", fontSize: "13px", color: "var(--color-text, #2c3e50)" }}>
+                    <Text>{cacheNotice}</Text>
+                </View>
+            )}
 			<CourseHeader
 				currentSemester={currentSemester}
 				currentWeek={currentWeek}

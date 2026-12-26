@@ -6,7 +6,7 @@
  *   zcstr (数组), xf, zongxs, xingqi, djc (数组)
  */
 function stripHtml(str) {
-  return (str || '').replace(/<[^>]*>/g, '');
+  return String(str || '').replace(/<[^>]*>/g, '').trim();
 }
 
 export function extractCourseData(courseList) {
@@ -14,8 +14,13 @@ export function extractCourseData(courseList) {
 
   for (const item of courseList) {
     const name = stripHtml(item.kcmc);
-    // 生成唯一键：课程名 + 周次串 + 星期几
-    const key = `${name}|${item.zcstr}|${item.xingqi}|${item.djs}`;
+    const weeks = String(item.zcstr || '').split(',').map(Number).filter(n => n > 0);
+    const day = Number(item.xingqi ?? item.xq);
+    const period = Number(item.djc);
+    if (!name || !weeks.length || !Number.isInteger(period) || period < 1 ||
+        !Number.isInteger(day) || day < 1 || day > 7) continue;
+    // 同名课程可能在不同教室或不同时间上课，不能跨教室合并。
+    const key = JSON.stringify([item.jxbid, name, weeks, day, item.croommc, item.tmc, item.djs]);
 
     if (!map.has(key)) {
       // 首次遇到：创建清洗后的对象
@@ -26,24 +31,32 @@ export function extractCourseData(courseList) {
         xqmc: item.xqmc,
         jxbzc: stripHtml(item.jxbzc),
         kcxz: item.kcxz,
-        zcstr: item.zcstr.split(',').map(Number), // 周次转数字数组
+        zcstr: weeks,
         xf: item.xf,
         zongxs: item.zongxs,
-        xingqi: item.xingqi,
-        djc: [item.djc],              // 节次初始化为数组
-		djs:item.djs
+        xingqi: day,
+        djc: [period],
+        djs: item.djs
       });
     } else {
       // 同一天、同一课程的另一个节次，压入 djc 数组
-      const exist = map.get(key);
-      exist.djc.push(item.djc);
-      // 可选：如果有必要，检查其他字段是否一致，此处略
+      map.get(key).djc.push(period);
     }
   }
 
-  // 返回数组，并将 djc 排序（方便阅读）
-  return Array.from(map.values()).map(course => {
-    course.djc.sort((a, b) => a - b);
-    return course;
-  });
+  const courses = [];
+  for (const course of map.values()) {
+    const periods = [...new Set(course.djc)].sort((a, b) => a - b);
+    let block = [];
+    for (const period of periods) {
+      if (block.length && period !== block[block.length - 1] + 1) {
+        courses.push({ ...course, djc: block });
+        block = [];
+      }
+      block.push(period);
+    }
+    courses.push({ ...course, djc: block });
+  }
+  if (courseList.length && !courses.length) throw new Error("课表数据格式无效");
+  return courses;
 }

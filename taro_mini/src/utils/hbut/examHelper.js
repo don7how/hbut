@@ -1,3 +1,15 @@
+// 教务时间为本地时间，按数字构造 Date，避免 iOS 解析带空格的日期字符串。
+export function parseExamTime(value) {
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})\s*~\s*(\d{1,2}):(\d{2})$/.exec(String(value || "").trim());
+  if (!match) return null;
+  const [year, month, day, hour, minute, endHour, endMinute] = match.slice(1).map(Number);
+  const start = new Date(year, month - 1, day, hour, minute);
+  const end = new Date(year, month - 1, day, endHour, endMinute);
+  if (start.getMonth() !== month - 1 || start.getDate() !== day ||
+      hour > 23 || endHour > 23 || minute > 59 || endMinute > 59 || end < start) return null;
+  return { start, end };
+}
+
 /**
  * 提取考试信息
  * @param {Object} raw - 原始 JSON 对象
@@ -25,14 +37,9 @@ export function extractExamInfo(raw) {
       zwh: item.zwh || ''
     }))
     .sort((a, b) => {
-      const timeA = a.kssj ? a.kssj.split('~')[0].trim() : '';
-      const timeB = b.kssj ? b.kssj.split('~')[0].trim() : '';
-
-      if (!timeA && !timeB) return 0;
-      if (!timeA) return 1;
-      if (!timeB) return -1;
-
-      return new Date(timeA).getTime() - new Date(timeB).getTime();
+      const timeA = parseExamTime(a.kssj)?.start.getTime() ?? Number.MAX_SAFE_INTEGER;
+      const timeB = parseExamTime(b.kssj)?.start.getTime() ?? Number.MAX_SAFE_INTEGER;
+      return timeA - timeB;
     });
 
   return {

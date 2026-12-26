@@ -243,131 +243,133 @@ export default function AddCourseModal({
 				</View>
 
 				<ScrollView scrollY className="acm-body">
-					<View className="acm-field">
-						<Text className="acm-label">
-							课程名称<Text className="acm-required"> *</Text>
-						</Text>
-						<View
-							className={`acm-input-box ${nameError ? "is-error" : ""}`}
-						>
+					<View className="acm-content">
+						<View className="acm-field">
+							<Text className="acm-label">
+								课程名称<Text className="acm-required"> *</Text>
+							</Text>
+							<View
+								className={`acm-input-box ${nameError ? "is-error" : ""}`}
+							>
+								<MaterialCommunityIcons
+									name="book-open-variant"
+									size={17}
+									color="#47a5fd"
+								/>
+								<Input
+									className="acm-input"
+									placeholder="如：高等数学A"
+									placeholderClass="acm-placeholder"
+									value={form.kcmc}
+									onInput={(e) =>
+										handleField("kcmc", e.detail.value)
+									}
+								/>
+							</View>
+						</View>
+
+						<View className="acm-field-row">
+							<View className="acm-field acm-field-half">
+								<Text className="acm-label">教师</Text>
+								<View className="acm-input-box">
+									<MaterialCommunityIcons
+										name="account"
+										size={17}
+										color="#47a5fd"
+									/>
+									<Input
+										className="acm-input"
+										placeholder="选填"
+										placeholderClass="acm-placeholder"
+										value={form.teacher}
+										onInput={(e) =>
+											handleField("teacher", e.detail.value)
+										}
+									/>
+								</View>
+							</View>
+							<View className="acm-field acm-field-half">
+								<Text className="acm-label">教室</Text>
+								<View className="acm-input-box">
+									<MaterialCommunityIcons
+										name="map-marker"
+										size={17}
+										color="#47a5fd"
+									/>
+									<Input
+										className="acm-input"
+										placeholder="选填"
+										placeholderClass="acm-placeholder"
+										value={form.classroom}
+										onInput={(e) =>
+											handleField("classroom", e.detail.value)
+										}
+									/>
+								</View>
+							</View>
+						</View>
+
+						<View className="acm-field">
+							<Text className="acm-label">星期（可多选）</Text>
+							{renderChips(
+								"day",
+								DAY_VALUES,
+								days,
+								7,
+								(v) => DAY_NAMES[v - 1],
+							)}
+						</View>
+
+						<View className="acm-field">
+							<Text className="acm-label">节次（可多选）</Text>
+							{renderChips("jc", jcOptions, jcSel, 6)}
+						</View>
+
+						<View className="acm-field">
+							<View className="acm-label-row">
+								<Text className="acm-label">周次（可多选）</Text>
+								<View className="acm-presets">
+									<Text
+										className="acm-preset"
+										onClick={() => setWeekSel([...weekList])}
+									>
+										全选
+									</Text>
+									<Text
+										className="acm-preset"
+										onClick={() =>
+											setWeekSel(
+												weekList.filter((w) => w % 2 === 1),
+											)
+										}
+									>
+										单周
+									</Text>
+									<Text
+										className="acm-preset"
+										onClick={() =>
+											setWeekSel(
+												weekList.filter((w) => w % 2 === 0),
+											)
+										}
+									>
+										双周
+									</Text>
+								</View>
+							</View>
+							{renderChips("week", weekList, weekSel, 6)}
+						</View>
+
+						<View className="acm-hint">
 							<MaterialCommunityIcons
-								name="book-open-variant"
-								size={17}
-								color="#47a5fd"
+								name="gesture-swipe-horizontal"
+								size={12}
+								color="#b0bec5"
 							/>
-							<Input
-								className="acm-input"
-								placeholder="如：高等数学A"
-								placeholderClass="acm-placeholder"
-								value={form.kcmc}
-								onInput={(e) =>
-									handleField("kcmc", e.detail.value)
-								}
-							/>
+							<Text className="acm-hint-text">
+								点按或滑动均可多选 · 课程仅保存在本机
+							</Text>
 						</View>
-					</View>
-
-					<View className="acm-field-row">
-						<View className="acm-field acm-field-half">
-							<Text className="acm-label">教师</Text>
-							<View className="acm-input-box">
-								<MaterialCommunityIcons
-									name="account"
-									size={17}
-									color="#47a5fd"
-								/>
-								<Input
-									className="acm-input"
-									placeholder="选填"
-									placeholderClass="acm-placeholder"
-									value={form.teacher}
-									onInput={(e) =>
-										handleField("teacher", e.detail.value)
-									}
-								/>
-							</View>
-						</View>
-						<View className="acm-field acm-field-half">
-							<Text className="acm-label">教室</Text>
-							<View className="acm-input-box">
-								<MaterialCommunityIcons
-									name="map-marker"
-									size={17}
-									color="#47a5fd"
-								/>
-								<Input
-									className="acm-input"
-									placeholder="选填"
-									placeholderClass="acm-placeholder"
-									value={form.classroom}
-									onInput={(e) =>
-										handleField("classroom", e.detail.value)
-									}
-								/>
-							</View>
-						</View>
-					</View>
-
-					<View className="acm-field">
-						<Text className="acm-label">星期（可多选）</Text>
-						{renderChips(
-							"day",
-							DAY_VALUES,
-							days,
-							7,
-							(v) => DAY_NAMES[v - 1],
-						)}
-					</View>
-
-					<View className="acm-field">
-						<Text className="acm-label">节次（可多选）</Text>
-						{renderChips("jc", jcOptions, jcSel, 6)}
-					</View>
-
-					<View className="acm-field">
-						<View className="acm-label-row">
-							<Text className="acm-label">周次（可多选）</Text>
-							<View className="acm-presets">
-								<Text
-									className="acm-preset"
-									onClick={() => setWeekSel([...weekList])}
-								>
-									全选
-								</Text>
-								<Text
-									className="acm-preset"
-									onClick={() =>
-										setWeekSel(
-											weekList.filter((w) => w % 2 === 1),
-										)
-									}
-								>
-									单周
-								</Text>
-								<Text
-									className="acm-preset"
-									onClick={() =>
-										setWeekSel(
-											weekList.filter((w) => w % 2 === 0),
-										)
-									}
-								>
-									双周
-								</Text>
-							</View>
-						</View>
-						{renderChips("week", weekList, weekSel, 6)}
-					</View>
-
-					<View className="acm-hint">
-						<MaterialCommunityIcons
-							name="gesture-swipe-horizontal"
-							size={12}
-							color="#b0bec5"
-						/>
-						<Text className="acm-hint-text">
-							点按或滑动均可多选 · 课程仅保存在本机
-						</Text>
 					</View>
 				</ScrollView>
 

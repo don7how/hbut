@@ -2,7 +2,6 @@
 import { API_BASE } from "../config/api";
 import createRequest from "./request";
 import { getQweatherToken } from "./qweatherAuth";
-import runtimeLogger from "./runtimeLogger";
 
 async function lookup(latitude, longitude, token) {
 	const loc = `${Number(longitude).toFixed(2)},${Number(latitude).toFixed(2)}`;
@@ -11,7 +10,9 @@ async function lookup(latitude, longitude, token) {
 		{ headers: { Authorization: `Bearer ${token}` } },
 	);
 	if (res.status !== 200 || res.data?.code !== "200" || !res.data?.location?.length) {
-		throw new Error(`GeoAPI 异常: http=${res.status} code=${res.data?.code}`);
+		const error = new Error(`GeoAPI 异常: http=${res.status} code=${res.data?.code}`);
+		error.authFailed = [401, 403].includes(res.status) || ["401", "403"].includes(res.data?.code);
+		throw error;
 	}
 	return res.data.location[0];
 }
@@ -20,20 +21,16 @@ async function lookup(latitude, longitude, token) {
  * @returns {Promise<{city: string, locality: string, principalSubdivision: string}>}
  */
 export default async function getArea(latitude, longitude) {
+	let area;
 	try {
-		let area;
-		try {
-			area = await lookup(latitude, longitude, await getQweatherToken());
-		} catch (firstErr) {
-			area = await lookup(latitude, longitude, await getQweatherToken(true));
-		}
-		return {
-			city: area.adm2 || "-", // 市（如 "武汉"）
-			locality: area.name || "-", // 区县（如 "洪山"）
-			principalSubdivision: area.adm1 || "-", // 省（如 "湖北省"）
-		};
-	} catch (error) {
-		runtimeLogger.error("getArea", "逆地理编码失败", error.message);
-		throw new Error(`获取地理位置失败: ${error.message}`);
+		area = await lookup(latitude, longitude, await getQweatherToken());
+	} catch (firstErr) {
+		if (!firstErr.authFailed) throw firstErr;
+		area = await lookup(latitude, longitude, await getQweatherToken(true));
 	}
+	return {
+		city: area.adm2 || "-",
+		locality: area.name || "-",
+		principalSubdivision: area.adm1 || "-",
+	};
 }

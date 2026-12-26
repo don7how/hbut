@@ -36,7 +36,7 @@ export default function Index() {
   const [semesterList, setSemesterList] = useState([]);
   const [allScores, setAllScores] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [initError, setInitError] = useState(false);
+  const [initError, setInitError] = useState("");
 
   const [semesterIdx, setSemesterIdx] = useState(0);
   const [passIdx, setPassIdx] = useState(0);
@@ -71,6 +71,7 @@ export default function Index() {
   const fetchData = useCallback(async (forceRefresh = false) => {
     if (!isLoggedIn) return;
     setLoading(true);
+    setInitError("");
     try {
       const semesters = await getSemesterList();
       setSemesterList(semesters || []);
@@ -79,13 +80,8 @@ export default function Index() {
       const scores = await getScores(latestSemester, forceRefresh);
       setAllScores(scores || []);
     } catch (err) {
-      console.error("获取成绩数据失败", err);
-      if (forceRefresh) {
-        Taro.showToast({ title: "刷新失败", icon: "none" });
-      } else {
-        setInitError(true);
-        Taro.showToast({ title: "获取成绩失败", icon: "none" });
-      }
+      if (err.cancelled || err.sessionExpired) return;
+      setInitError(err.accessDenied ? err.message : "获取成绩失败，请下拉重试");
     } finally {
       setLoading(false);
     }
@@ -192,9 +188,9 @@ export default function Index() {
       </FilterBar>
 
       <View className="score-page">
-        {initError ? (
+        {initError && !allScores.length ? (
           <View className="empty-view">
-            <Text className="empty-text">加载失败</Text>
+            <Text className="empty-text">{initError}</Text>
           </View>
         ) : loading ? (
           <View className="empty-view">
@@ -206,26 +202,29 @@ export default function Index() {
           </View>
         ) : (
           <ScrollView scrollY className="score-list">
-            <View className="score-summary">
-              <Text className="score-summary-text">共 {filteredScores.length} 门课程</Text>
-            </View>
-            {filteredScores.map((item, index) => {
-              const color = getScoreColor(item.zhcj, darkMode);
-              const text = getScoreText(item.zhcj);
-              return (
-                <View className="score-card" key={index}>
-                  <View className="score-card-left">
-                    <Text className="score-course-name">{item.kcmc}</Text>
-                    <Text className="score-meta">
-                      {item.xnxq} · {item.xf} 学分 · 补考：{item.sfbk === "1" ? "是" : "否"}
+            <View className="score-list-content">
+              <View className="score-summary">
+                {initError && <Text className="score-summary-text">刷新失败，显示上次成绩</Text>}
+                <Text className="score-summary-text">共 {filteredScores.length} 门课程</Text>
+              </View>
+              {filteredScores.map((item, index) => {
+                const color = getScoreColor(item.zhcj, darkMode);
+                const text = getScoreText(item.zhcj);
+                return (
+                  <View className="score-card" key={index}>
+                    <View className="score-card-left">
+                      <Text className="score-course-name">{item.kcmc}</Text>
+                      <Text className="score-meta">
+                        {item.xnxq} · {item.xf} 学分 · 补考：{item.sfbk === "1" ? "是" : "否"}
+                      </Text>
+                    </View>
+                    <Text className="score-value" style={{ color }}>
+                      {text}
                     </Text>
                   </View>
-                  <Text className="score-value" style={{ color }}>
-                    {text}
-                  </Text>
-                </View>
-              );
-            })}
+                );
+              })}
+            </View>
           </ScrollView>
         )}
       </View>

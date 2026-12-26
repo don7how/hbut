@@ -21,7 +21,10 @@ rm -rf hbut-tmp
 cd hbut-backend
 docker build -t hbut-backend:latest .
 docker rm -f hbut-backend
-docker run -d --name hbut-backend --restart always -p 8080:80 hbut-backend:latest
+docker run -d --name hbut-backend --restart always -p 8080:80 \
+  --env-file /root/.config/hbut/weather-T9B77XM45Q.env \
+  --mount type=bind,source=/root/.config/hbut/qweather-ed25519.pem,target=/run/secrets/qweather.pem,readonly \
+  hbut-backend:latest
 curl -s http://127.0.0.1:8080/ | grep 粤ICP
 ```
 
@@ -49,7 +52,9 @@ curl -s http://127.0.0.1:8080/ | grep 粤ICP
 |---|---|
 | `PORT` | 监听端口（容器默认 80） |
 | `EXIT_SOCKS_PORTS` | 出口节点池（CSV，本地 sing-box/clash SOCKS 端口），空则直连 |
-| `QWEATHER_PRIVATE_KEY` | 和风天气 Ed25519 私钥（PKCS8），签天气 JWT |
+| `QWEATHER_KID` / `QWEATHER_ISS` / `QWEATHER_SUB` | 和风天气凭据 ID、开发者 ID、项目 ID |
+| `QWEATHER_PRIVATE_KEY_FILE` | 容器内只读的 Ed25519 私钥文件路径 `/run/secrets/qweather.pem` |
+| `QWEATHER_PRIVATE_KEY` | 兼容旧部署的 PKCS8 Base64 私钥，未指定文件时使用 |
 
 ## 验证
 

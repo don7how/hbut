@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { View, Text } from "@tarojs/components";
-import Taro, { useRouter, useDidShow, usePullDownRefresh } from "@tarojs/taro";
+import Taro, { useDidShow, usePullDownRefresh } from "@tarojs/taro";
 import SafeAreaView from "../../../components/SafeAreaView";
 import useShare from "../../../utils/useShare";
 import Loading from "../../../components/Loading";
@@ -9,21 +9,16 @@ import HeadStatus from "../../../components/HeadStatus";
 import { AtIcon } from "taro-ui";
 import { getSemesterList } from "../../../service/hbut/CurrentSemester";
 import { getExamInfo } from "../../../service/hbut/ExamInfo";
+import { parseExamTime } from "../../../utils/hbut/examHelper";
 import userManager from "../../../service/userInfo";
 import { useTheme } from "../../../utils/theme";
 import "./index.scss";
 
-function parseExamTime(kssj) {
-  const [datePart, timePart] = kssj.split(" ");
-  const [startTime, endTime] = timePart.split("~");
-  const start = new Date(`${datePart}T${startTime}:00`);
-  const end = new Date(`${datePart}T${endTime}:00`);
-  return { start, end };
-}
-
 // 状态胶囊：浅色沿用原始配色，仅深色分支按深卡提亮
 function getExamStatus(kssj, dark) {
-  const { start, end } = parseExamTime(kssj);
+  const time = parseExamTime(kssj);
+  if (!time) return { text: "待确认", color: "#98a2b3", bg: "rgba(152,162,179,0.14)" };
+  const { start, end } = time;
   const now = Date.now();
   if (now < start.getTime())
     return dark
@@ -39,9 +34,7 @@ function getExamStatus(kssj, dark) {
 }
 
 function formatExamDate(kssj) {
-  const [datePart, timePart] = kssj.split(" ");
-  const [, month, day] = datePart.split("-");
-  return `${month}-${day} ${timePart}`;
+  return kssj ? String(kssj).trim().replace(/^\d{4}-/, "") : "待确认";
 }
 
 export default function Index() {
@@ -52,6 +45,7 @@ export default function Index() {
   const [currentSemester, setCurrentSemester] = useState(null);
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const checkLoginStatus = useCallback(() => {
     try {
@@ -65,8 +59,8 @@ export default function Index() {
       } else if (isLoggedIn === null) {
         setIsLoggedIn(loggedIn);
       }
-    } catch (error) {
-      console.error("获取登录状态失败", error);
+    } catch (err) {
+      console.error("获取登录状态失败", err);
       setIsLoggedIn(false);
     }
   }, [isLoggedIn]);
@@ -81,16 +75,22 @@ export default function Index() {
 
   useEffect(() => {
     if (!isLoggedIn) return;
+    setLoading(true);
+    setError("");
     getSemesterList()
       .then((list) => {
         setSemesterList(list);
         if (list && list.length) {
           setCurrentSemester(list[list.length - 1]);
+        } else {
+          setError("暂无学期信息");
+          setLoading(false);
         }
       })
       .catch((err) => {
-        console.error("获取学期列表失败", err);
-        Taro.showToast({ title: "获取学期失败", icon: "none" });
+        if (err.cancelled || err.sessionExpired) return;
+        setError(err.accessDenied ? err.message : "获取学期失败，请下拉重试");
+        setLoading(false);
       });
   }, [isLoggedIn]);
 
@@ -103,12 +103,14 @@ export default function Index() {
   const fetchExams = useCallback(async (forceRefresh = false) => {
     if (!isLoggedIn || !currentSemester) return;
     setLoading(true);
+    setError("");
     try {
       const data = await getExamInfo(currentSemester, forceRefresh);
       setExams(data.exams || []);
     } catch (err) {
-      console.error("获取考试信息失败", err);
-      Taro.showToast({ title: "获取考试信息失败", icon: "none" });
+      if (err.cancelled || err.sessionExpired) return;
+      setError(err.accessDenied ? err.message : "获取考试信息失败，请下拉重试");
+      setExams([]);
     } finally {
       setLoading(false);
     }
@@ -179,7 +181,7 @@ export default function Index() {
           <Loading />
         ) : exams.length === 0 ? (
           <View className="emptyView">
-            <Text className="emptyText">暂无考试信息</Text>
+            <Text className="emptyText">{error || "暂无考试信息"}</Text>
           </View>
         ) : (
           exams.map((exam, index) => {

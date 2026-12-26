@@ -6,6 +6,7 @@
 // 因此用它对「最新学期」做课程数比对，谁多用谁。
 // 任何失败都返回 []，不影响原成绩正常展示。
 import { hbutRequest } from "../../utils/request";
+import cacheManager from "../../utils/memoryCache";
 import { AutoRetry } from "./autoRetry";
 import runtimeLogger from "../../utils/runtimeLogger";
 import { extractXfjcScores } from "../../utils/hbut/scoresHelper";
@@ -25,6 +26,8 @@ const loginConfig = {
  * @returns {Promise<Array>} 解析后的课程数组；失败或无数据返回 []
  */
 export async function getScoresReport() {
+	// 教务明确拒绝访问首页成绩表时，本次登录内仅使用成绩查询接口。
+	if (cacheManager.get("scoresReportDenied")) return [];
 	try {
 		const res = await AutoRetry(
 			() => hbutRequest.get("admin/?loginType=1", loginConfig),
@@ -48,10 +51,15 @@ export async function getScoresReport() {
 		runtimeLogger.info(
 			"ScoresReport",
 			`解析到 ${list.length} 门课程`,
-			list.map((s) => `${s.xnxq} ${s.kcmc} ${s.zhcj}`).join("; "),
 		);
 		return list;
 	} catch (error) {
+		if (error.cancelled || error.sessionExpired) throw error;
+		if (error.accessDenied) {
+			cacheManager.set("scoresReportDenied", true);
+			runtimeLogger.warn("ScoresReport", "教务首页拒绝访问，使用成绩查询接口");
+			return [];
+		}
 		// 失败不影响原成绩展示
 		runtimeLogger.error("ScoresReport", "获取首页成绩表失败", error);
 		return [];

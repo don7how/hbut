@@ -73,9 +73,11 @@ body[data-theme="dark"] .acm-sheet {
 }
 
 .acm-body {
-	padding: 0 32px;
 	max-height: 66vh;
 	box-sizing: border-box;
+}
+.acm-content {
+	padding: 0 32px;
 }
 
 /* 字段块：标签在上、控件在下 */

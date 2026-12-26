@@ -33,6 +33,7 @@ async function resolveStudent(stuId) {
 			),
 		{ maxRetry: 1 },
 	);
+	if (res.status !== 200) throw new Error("获取排名所需的学生信息失败");
 	const records = res?.data?.data?.records;
 	if (res?.data?.ret === 0 && Array.isArray(records) && records.length > 0) {
 		return { xh: records[0].xh, sznj: records[0].sznj };
@@ -85,6 +86,7 @@ export async function getRanking(semesters = [], forceRefresh = false) {
 		console.log("[getRanking] 已缓存排名");
 		return result;
 	} catch (error) {
+		if (error.cancelled || error.sessionExpired || error.accessDenied) throw error;
 		runtimeLogger.error("Ranking", "获取成绩排名失败", error);
 		if (error instanceof Error) throw error;
 		throw new Error(String(error));

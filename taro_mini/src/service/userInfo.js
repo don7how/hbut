@@ -201,7 +201,15 @@ class UserManager {
 	//   forgetCredentials=true 时连「记住密码」一起清除（仅用于用户主动「退出登录」）；
 	//   默认 false —— 登录起手/登录失败重来时保留记住的账号密码，避免输错验证码就丢密码。
 	logout(options = {}) {
-		const { forgetCredentials = false } = options;
+		const { forgetCredentials = false, preserveCourseCache = false } = options;
+        const courseSnapshots = [];
+        if (preserveCourseCache) {
+            try {
+                for (const key of Taro.getStorageInfoSync().keys) {
+                    if (key.startsWith("courseSnapshot_v1_")) courseSnapshots.push([key, Taro.getStorageSync(key)]);
+                }
+            } catch (_) { /* 无缓存时继续登录 */ }
+        }
 
 		this.university = "";
 		this.realName = "帅哥";
@@ -230,6 +238,9 @@ class UserManager {
 		Taro.clearStorageSync();
 		// 清除内存中的学业数据缓存（成绩/课表/考试等），防止切换账号时串号
 		memoryCache.clear();
+		for (const [key, value] of courseSnapshots) {
+			try { Taro.setStorageSync(key, value); } catch (_) { /* 缓存失败不影响登录 */ }
+		}
 
 		// 把记住的账号密码写回（forgetCredentials 时 preservedCreds 为 null，不写回）
 		if (preservedCreds) restoreRawCredentials(preservedCreds);

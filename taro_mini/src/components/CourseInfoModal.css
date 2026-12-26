@@ -122,9 +122,11 @@ body[data-theme="dark"] .ci-badge {
 
 /* 信息行 */
 .ci-body {
-	padding: 0 32px;
 	max-height: 56vh;
 	box-sizing: border-box;
+}
+.ci-content {
+	padding: 0 32px;
 }
 
 .ci-row {

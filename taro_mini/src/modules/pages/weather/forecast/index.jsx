@@ -33,6 +33,7 @@ export default function Forecast() {
 	useShare({ title: "湖工天气 · 15 日预报" });
 	const [daily, setDaily] = useState(() => weatherManager.getDailyForecast());
 	const [loading, setLoading] = useState(daily.length === 0);
+	const [error, setError] = useState("");
 
 	useEffect(() => {
 		// 正常从天气页进入时内存已有数据；直接冷进（如转发）才拉取
@@ -40,7 +41,7 @@ export default function Forecast() {
 			weatherManager
 				.init(false)
 				.then(() => setDaily(weatherManager.getDailyForecast()))
-				.catch(() => {})
+				.catch((err) => setError(err.weatherUnavailable ? err.message : "预报加载失败"))
 				.finally(() => setLoading(false));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -61,7 +62,7 @@ export default function Forecast() {
 				<Loading />
 			) : daily.length === 0 ? (
 				<View className="fc-empty">
-					<Text className="fc-empty-text">暂无预报数据</Text>
+					<Text className="fc-empty-text">{error || "暂无预报数据"}</Text>
 				</View>
 			) : (
 				<ScrollView scrollY className="fc-page">

@@ -1,5 +1,6 @@
 .empty-room-page {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -30,9 +31,26 @@
 
 .room-list {
   flex: 1;
-  padding: 8px 20px 20px;
+  min-height: 0;
   box-sizing: border-box;
   width: 100%;
+}
+
+.room-list-content {
+  padding: 8px 20px 20px;
+}
+
+.room-result-count,
+.room-more {
+  display: block;
+  padding: 16px 0;
+  text-align: center;
+  font-size: 26px;
+  color: var(--color-text, #2c3e50);
+}
+
+.room-more {
+  color: var(--color-primary, #2274c4);
 }
 
 .room-card {

@@ -72,21 +72,23 @@ export default function CourseInfoModal({ visible, course, onClose }) {
 				</View>
 
 				<ScrollView scrollY className="ci-body">
-					{rows.map((row) => (
-						<View className="ci-row" key={row.label}>
-							<View className="ci-row-icon">
-								<MaterialCommunityIcons
-									name={row.icon}
-									size={18}
-									color="#47a5fd"
-								/>
+					<View className="ci-content">
+						{rows.map((row) => (
+							<View className="ci-row" key={row.label}>
+								<View className="ci-row-icon">
+									<MaterialCommunityIcons
+										name={row.icon}
+										size={18}
+										color="#47a5fd"
+									/>
+								</View>
+								<Text className="ci-row-label">{row.label}</Text>
+								<Text className="ci-row-value">
+									{val(row.value)}
+								</Text>
 							</View>
-							<Text className="ci-row-label">{row.label}</Text>
-							<Text className="ci-row-value">
-								{val(row.value)}
-							</Text>
-						</View>
-					))}
+						))}
+					</View>
 				</ScrollView>
 			</View>
 		</View>

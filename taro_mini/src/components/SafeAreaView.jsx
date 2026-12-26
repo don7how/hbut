@@ -1,11 +1,15 @@
 import { View } from "@tarojs/components";
 import { getSafeArea } from "../service/safeArea";
-import { useState, useEffect } from "react";
-import Taro from "@tarojs/taro";
+import { useState, useEffect, useRef } from "react";
+import Taro, { useDidHide } from "@tarojs/taro";
+import { currentPage, cancelPageRequests } from "../utils/requestControl";
 import TabBar from "./TabBar";
 import { useTheme } from "../utils/theme";
 
 export default function SafeAreaView({ children, currentPath, className, immersiveTop, edgeToEdge }) {
+	const owner = useRef(currentPage());
+	useDidHide(() => cancelPageRequests(owner.current));
+	useEffect(() => () => cancelPageRequests(owner.current), []);
 	const [tabBarHeight, setTabBarHeight] = useState(50);
 	const safeArea = getSafeArea();
 	const { darkMode } = useTheme();

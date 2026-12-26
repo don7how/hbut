@@ -4,6 +4,12 @@ import getArea from "../utils/getArea";
 import getWeather from "../utils/getWeather";
 import runtimeLogger from "../utils/runtimeLogger";
 
+// GCJ-02 校园坐标，来源：https://ditu.amap.com/place/B001B16FKI
+export const DEFAULT_LOCATION = {
+  latitude: 30.478627, longitude: 114.308911,
+  province: "湖北省", city: "武汉市", locality: "湖北工业大学",
+};
+
 // 和风天气 icon code → [中文描述(兜底), Material Design Icon]
 // 描述优先用接口返回的 weather_text，此表主要负责图标；未收录的 code 走百位段兜底。
 const QW_CODE_MAP = {
@@ -175,20 +181,41 @@ class WeatherManager {
 			}
 		}
 
+		const previous = this.getValues();
 		try {
 			// Step 1: 获取定位
 			console.log("[WeatherManager] 获取定位...");
-			const location = await getLocation();
+			let location;
+            let useDefaultLocation = false;
+            try {
+                location = await getLocation();
+            } catch (error) {
+                if (error.cancelled) throw error;
+                location = DEFAULT_LOCATION;
+                useDefaultLocation = true;
+            }
+            this.province = location.province || "-";
+            this.city = location.city || "-";
+            this.locality = location.locality || "-";
 			this.latitude = location.latitude;
 			this.longitude = location.longitude;
-			console.log(`[WeatherManager] 定位成功: ${this.latitude}, ${this.longitude}`);
+			console.log("[WeatherManager] 定位成功");
 
 			// Step 2: 并行获取位置信息和天气
 			console.log("[WeatherManager] 获取位置信息和天气...");
 			const [areaResult, weatherResult] = await Promise.allSettled([
-				getArea(this.latitude, this.longitude),
+				useDefaultLocation ? Promise.resolve({ principalSubdivision: DEFAULT_LOCATION.province, ...DEFAULT_LOCATION }) : getArea(this.latitude, this.longitude),
 				getWeather(this.latitude, this.longitude),
 			]);
+
+			for (const result of [areaResult, weatherResult]) {
+				if (result.status === "rejected" && result.reason?.cancelled) throw result.reason;
+			}
+
+			if (weatherResult.status === "rejected") {
+				if (weatherResult.reason?.weatherUnavailable) throw weatherResult.reason;
+				throw new Error("天气数据获取失败");
+			}
 
 			// 处理位置信息
 			if (areaResult.status === "fulfilled") {
@@ -203,23 +230,18 @@ class WeatherManager {
 			}
 
 			// 处理天气数据
-			if (weatherResult.status === "fulfilled") {
-				this.weatherData = weatherResult.value;
-				this.fetchTime = Date.now();
-				console.log("[WeatherManager] 天气数据获取成功");
-			} else {
-				runtimeLogger.error("WeatherManager", "获取天气数据失败", weatherResult.reason);
-				if (!this.weatherData) {
-					throw new Error("天气数据获取失败，且无缓存可用");
-				}
-				console.warn("[WeatherManager] 天气请求失败，使用过期缓存数据");
-			}
+			this.weatherData = weatherResult.value;
+			this.fetchTime = Date.now();
+			console.log("[WeatherManager] 天气数据获取成功");
 
 			// 持久化
 			this.saveToCache();
 			return this.getValues();
 		} catch (error) {
-			runtimeLogger.error("WeatherManager", "初始化天气数据失败", error);
+			Object.assign(this, previous);
+			if (error.cancelled) throw error;
+			if (previous.weatherData?.current) return this.getValues();
+			if (!error.weatherUnavailable) runtimeLogger.error("WeatherManager", "初始化天气数据失败", error);
 			throw error;
 		}
 	}
